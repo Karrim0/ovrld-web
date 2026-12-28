@@ -1,5 +1,5 @@
 const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
-  // Beba Split — Upper (14)
+  // Beba Split — Upper (15 active + legacy replaced machines)
   "incline dumbbell chest press": "incline-dumbbell-chest-press",
   "incline dumbbell press": "incline-dumbbell-chest-press",
   "incline dumbell chest press": "incline-dumbbell-chest-press",
@@ -29,10 +29,16 @@ const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
   "rear-delt fly machine": "rear-delt-fly-machine",
   "rear delt fly machine": "rear-delt-fly-machine",
   "rear delt fly": "rear-delt-fly-machine",
+  "cable rear-delt fly": "cable-rear-delt-fly",
+  "cable rear delt fly": "cable-rear-delt-fly",
+  "rear delt cable fly": "cable-rear-delt-fly",
   "preacher curl machine": "preacher-curl-machine",
   "pressure curl machine": "preacher-curl-machine",
   "dumbbell preacher curl": "preacher-curl-machine",
   "preacher curl": "preacher-curl-machine",
+  "dumbbell bicep curl": "dumbbell-bicep-curl",
+  "dumbbell curl": "dumbbell-bicep-curl",
+  "bicep curl dumbbell": "dumbbell-bicep-curl",
   "rope hammer curl": "rope-hammer-curl",
   "robe hammer curl": "rope-hammer-curl",
   "hammer curl": "rope-hammer-curl",
@@ -45,6 +51,9 @@ const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
   "dumbbell shrug": "dumbbell-shrug",
   "dumbbel shrug": "dumbbell-shrug",
   "shrug": "dumbbell-shrug",
+  "plate russian twist": "plate-russian-twist",
+  "russian twist": "plate-russian-twist",
+  "weighted russian twist": "plate-russian-twist",
 
   // Beba Split — Lower A & B (13 unique)
   "leg press machine": "leg-press-machine",
@@ -94,11 +103,14 @@ export const BEBA_SPLIT_IMAGE_SLUGS = [
   "dumbbell-front-raises",
   "lateral-raises-machine",
   "rear-delt-fly-machine",
+  "cable-rear-delt-fly",
   "preacher-curl-machine",
+  "dumbbell-bicep-curl",
   "rope-hammer-curl",
   "triceps-pushdown",
   "dumbbell-skull-crusher",
   "dumbbell-shrug",
+  "plate-russian-twist",
   "leg-press-machine",
   "lying-leg-curl",
   "leg-extension",

@@ -11,12 +11,13 @@ export const BEBA_SPLIT_UPPER_EXERCISES: ImportedPlanExercise[] = [
   { name: "T-Bar Row Machine", primaryMuscle: "back", sets: 1, repsMin: 6, repsMax: 10 },
   { name: "Dumbbell Front Raises", primaryMuscle: "shoulders", sets: 1, repsMin: 10, repsMax: 12 },
   { name: "Lateral Raises Machine", primaryMuscle: "shoulders", sets: 1, repsMin: 10, repsMax: 15 },
-  { name: "Rear-Delt Fly Machine", primaryMuscle: "shoulders", sets: 1, repsMin: 10, repsMax: 15 },
-  { name: "Preacher Curl Machine", primaryMuscle: "biceps", sets: 1, repsMin: 8, repsMax: 12 },
+  { name: "Cable Rear-Delt Fly", primaryMuscle: "shoulders", sets: 1, repsMin: 10, repsMax: 15 },
+  { name: "Dumbbell Bicep Curl", primaryMuscle: "biceps", sets: 1, repsMin: 8, repsMax: 12 },
   { name: "Rope Hammer Curl", primaryMuscle: "biceps", sets: 1, repsMin: 8, repsMax: 12 },
   { name: "Triceps Pushdown", primaryMuscle: "triceps", sets: 1, repsMin: 8, repsMax: 12 },
   { name: "Dumbbell Skull Crusher", primaryMuscle: "triceps", sets: 1, repsMin: 8, repsMax: 12 },
   { name: "Dumbbell Shrug", primaryMuscle: "back", sets: 1, repsMin: 10, repsMax: 15 },
+  { name: "Plate Russian Twist", primaryMuscle: "core", sets: 1, repsMin: 16, repsMax: 20 },
 ];
 
 export const BEBA_SPLIT_LOWER_A_EXERCISES: ImportedPlanExercise[] = [
@@ -33,7 +34,7 @@ export const BEBA_SPLIT_LOWER_A_EXERCISES: ImportedPlanExercise[] = [
 ];
 
 export const BEBA_SPLIT_LOWER_B_EXERCISES: ImportedPlanExercise[] = [
-  { name: "Hack Squat Machine", primaryMuscle: "quads", sets: 2, repsMin: 6, repsMax: 10 },
+  { name: "Leg Press Machine", primaryMuscle: "quads", sets: 2, repsMin: 6, repsMax: 10 },
   { name: "Seated Leg Curl", primaryMuscle: "hamstrings", sets: 2, repsMin: 8, repsMax: 12 },
   { name: "Leg Extension", primaryMuscle: "quads", sets: 2, repsMin: 8, repsMax: 12 },
   { name: "Leg Adduction", primaryMuscle: "quads", sets: 2, repsMin: 10, repsMax: 15 },
@@ -86,7 +87,7 @@ export const BEBA_SPLIT_PLAN: ImportedPlan = {
       focus: "Quads · Glutes · Hamstrings",
       iconKey: "flame",
       colorKey: "violet",
-      notes: "2 سِتات شاقة لكل تمرين (Hack Squat · Seated Curl · Hip Thrust).",
+      notes: "2 سِتات شاقة لكل تمرين (Leg Press · Seated Curl · Hip Thrust).",
       exercises: BEBA_SPLIT_LOWER_B_EXERCISES,
     },
     {
@@ -134,7 +135,6 @@ export function isBebaSplitActive(days: SplitDayWithDetails[]): boolean {
   );
   return (
     allExerciseNames.has("good morning squat") &&
-    allExerciseNames.has("hack squat machine") &&
     allExerciseNames.has("wrist flexion")
   );
 }

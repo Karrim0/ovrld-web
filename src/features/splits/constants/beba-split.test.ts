@@ -25,13 +25,18 @@ describe("Beba Split", () => {
     ]);
   });
 
-  it("has the exact exercise counts and set targets from the notebook", () => {
-    expect(BEBA_SPLIT_UPPER_EXERCISES).toHaveLength(14);
+  it("has the exact updated exercise counts and set targets for Beba Split", () => {
+    expect(BEBA_SPLIT_UPPER_EXERCISES).toHaveLength(15);
     expect(BEBA_SPLIT_UPPER_EXERCISES.every((ex) => ex.sets === 1)).toBe(true);
     expect(BEBA_SPLIT_LOWER_A_EXERCISES).toHaveLength(10);
     expect(BEBA_SPLIT_LOWER_A_EXERCISES.every((ex) => ex.sets === 2)).toBe(true);
     expect(BEBA_SPLIT_LOWER_B_EXERCISES).toHaveLength(10);
     expect(BEBA_SPLIT_LOWER_B_EXERCISES.every((ex) => ex.sets === 2)).toBe(true);
+    expect(BEBA_SPLIT_LOWER_B_EXERCISES[0].name).toBe("Leg Press Machine");
+    const upperNames = BEBA_SPLIT_UPPER_EXERCISES.map((ex) => ex.name);
+    expect(upperNames).toContain("Cable Rear-Delt Fly");
+    expect(upperNames).toContain("Dumbbell Bicep Curl");
+    expect(upperNames).toContain("Plate Russian Twist");
   });
 
   it("resolves every single Beba Split exercise to an existing photo file in public/exercises/", () => {
