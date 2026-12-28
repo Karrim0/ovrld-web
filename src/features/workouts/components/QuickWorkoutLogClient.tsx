@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, Save, ShieldAlert } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
@@ -29,6 +29,7 @@ export function QuickWorkoutLogClient() {
   const sessionId = searchParams.get("session");
   const requestedEdit = searchParams.get("edit") === "1";
   const formRef = useRef<HTMLFormElement | null>(null);
+  const preFilledSetIdsRef = useRef<Set<string>>(new Set());
   const { session, isLoading, error: loadError } = useActiveWorkout(sessionId);
   const exerciseIds = useMemo(() => session?.exercises.map((item) => item.exerciseId) ?? [], [session]);
   const { performances } = usePreviousPerformances(exerciseIds, { excludeSessionId: session?.id });
@@ -36,6 +37,27 @@ export function QuickWorkoutLogClient() {
   const [busyExerciseId, setBusyExerciseId] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session || !formRef.current) return;
+    for (const exercise of session.exercises) {
+      const previous = performances[exercise.exerciseId]?.sets ?? [];
+      exercise.sets.forEach((set, setIndex) => {
+        if (set.isCompleted || preFilledSetIdsRef.current.has(set.id)) return;
+        const last = previous[setIndex];
+        if (!last) return;
+        const weightInput = formRef.current?.elements.namedItem(`weight:${set.id}`);
+        const repsInput = formRef.current?.elements.namedItem(`reps:${set.id}`);
+        if (weightInput instanceof HTMLInputElement && !weightInput.value && last.weightKg != null) {
+          weightInput.value = String(last.weightKg);
+        }
+        if (repsInput instanceof HTMLInputElement && !repsInput.value && last.reps != null) {
+          repsInput.value = String(last.reps);
+        }
+        preFilledSetIdsRef.current.add(set.id);
+      });
+    }
+  }, [performances, session]);
 
   const editingCompleted = session?.status === "completed" || requestedEdit;
   const staleSession = session ? isStaleWorkoutSession(session.startedAt, session.scheduledDate) : false;

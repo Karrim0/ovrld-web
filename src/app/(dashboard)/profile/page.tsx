@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpLeft, Dumbbell, Scale, Settings, Sparkles, UserRound, Users } from "lucide-react";
+import { ArrowUpLeft, Dumbbell, Scale, Settings, Sparkles, UserRound } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { LanguageSwitcher } from "@/components/localization/LanguageSwitcher";
@@ -44,7 +44,6 @@ export default async function ProfilePage() {
           <Link href="/progress/gain" className="gc-list-row"><Sparkles className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">Gain Mode</span><span className="gc-mini-badge">GOAL</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
           <Link href="/progress/body" className="gc-list-row"><Scale className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">الجسم والوزن</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
           <Link href="/split/personal" className="gc-list-row"><Dumbbell className="h-4 w-4 text-neutral-400" /><span className="min-w-0 flex-1 font-bold">جدول التمرين</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
-          <Link href="/group" className="gc-list-row"><Users className="h-4 w-4 text-neutral-400" /><span className="min-w-0 flex-1 font-bold">Crew</span><span className="text-[10px] font-bold text-neutral-600">اختياري</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
         </section>
 
         <section>

@@ -35,7 +35,6 @@ import { getTodayISODate, getWeekdayFromDate, parseISODateOnly } from "@/lib/dat
 import { WEEKDAY_LABELS_AR, WEEKDAY_SHORT_LABELS_AR, formatDateArEg, muscleLabelAr, translateExerciseName, translateWorkoutLabel } from "@/lib/localization";
 import type {
   Exercise,
-  GroupRole,
   ISODateOnlyString,
   SplitDayColorKey,
   SplitDayIconKey,
@@ -48,11 +47,9 @@ import {
   addSplitExercise,
   clearSplitDay,
   fetchEffectiveWeekSchedule,
-  fetchGroupSplit,
   fetchPersonalSplit,
   moveSplitExercise,
   removeSplitExercise,
-  resetPersonalSplitToGroup,
   resetWeekSchedule,
   swapWeeklyScheduleDays,
   updateSplitDaySettings,
@@ -65,10 +62,7 @@ import { PlanAuditPanel } from "./PlanAuditPanel";
 import { getPlannedWorkoutMetrics } from "@/features/workouts/utils/workout-metrics";
 
 interface SplitManagerProps {
-  mode: "group" | "personal";
-  groupId: UUID;
   userId: UUID;
-  role: GroupRole;
 }
 
 const SHORT_DAY: Record<Weekday, string> = WEEKDAY_SHORT_LABELS_AR;
@@ -98,7 +92,7 @@ const ICON_OPTIONS: Array<{ key: SplitDayIconKey; label: string }> = [
 ];
 
 const COLOR_OPTIONS: Array<{ key: SplitDayColorKey; className: string }> = [
-  { key: "indigo", className: "bg-emerald-300" },
+  { key: "indigo", className: "bg-indigo-300" },
   { key: "blue", className: "bg-sky-300" },
   { key: "emerald", className: "bg-emerald-300" },
   { key: "amber", className: "bg-amber-300" },
@@ -107,7 +101,7 @@ const COLOR_OPTIONS: Array<{ key: SplitDayColorKey; className: string }> = [
 ];
 
 const COLOR_TONES: Record<SplitDayColorKey, string> = {
-  indigo: "border-emerald-300/35 bg-emerald-300/[0.09] text-emerald-200",
+  indigo: "border-indigo-300/35 bg-indigo-300/[0.09] text-indigo-200",
   blue: "border-sky-300/35 bg-sky-300/[0.09] text-sky-200",
   emerald: "border-emerald-300/35 bg-emerald-300/[0.09] text-emerald-200",
   amber: "border-amber-300/35 bg-amber-300/[0.09] text-amber-200",
@@ -239,12 +233,12 @@ function ExerciseEditor({ item, index, count, canEdit, alternatives, onReload, o
   );
 }
 
-export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps) {
+export function SplitManager({ userId }: SplitManagerProps) {
   const searchParams = useSearchParams();
   const { language, t } = useLanguage();
   const ar = language === "ar";
   const requestedWeekday = searchParams.get("day") as Weekday | null;
-  const [view, setView] = useState<"week" | "base">(mode === "personal" ? "week" : "base");
+  const [view, setView] = useState<"week" | "base">("week");
   const [editingDay, setEditingDay] = useState(false);
   const [days, setDays] = useState<SplitDayWithDetails[]>([]);
   const [weekDays, setWeekDays] = useState<WeeklyScheduleDayWithDetails[]>([]);
@@ -259,28 +253,28 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const canEdit = mode === "personal" || role === "owner" || role === "admin";
+  const canEdit = true;
   const anchorDate = getTodayISODate();
 
   const fetchDays = useCallback(
-    () => mode === "group" ? fetchGroupSplit(groupId) : fetchPersonalSplit(userId),
-    [groupId, mode, userId],
+    () => fetchPersonalSplit(userId),
+    [userId],
   );
 
   const loadAll = useCallback(async () => {
     const [nextDays, nextWeek] = await Promise.all([
       fetchDays(),
-      mode === "personal" ? fetchEffectiveWeekSchedule(userId, anchorDate) : Promise.resolve([]),
+      fetchEffectiveWeekSchedule(userId, anchorDate),
     ]);
     setDays(nextDays);
     setWeekDays(nextWeek);
     setSelectedBaseId((current) => current && nextDays.some((day) => day.id === current) ? current : nextDays[0]?.id ?? null);
     setSelectedWeekDate((current) => current && nextWeek.some((day) => day.scheduleDate === current) ? current : nextWeek.find((day) => day.scheduleDate === anchorDate)?.scheduleDate ?? nextWeek[0]?.scheduleDate ?? null);
-  }, [anchorDate, fetchDays, mode, userId]);
+  }, [anchorDate, fetchDays, userId]);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([fetchDays(), fetchExerciseLibrary(), mode === "personal" ? fetchEffectiveWeekSchedule(userId, anchorDate) : Promise.resolve([])])
+    void Promise.all([fetchDays(), fetchExerciseLibrary(), fetchEffectiveWeekSchedule(userId, anchorDate)])
       .then(([nextDays, nextLibrary, nextWeek]) => {
         if (!active) return;
         setDays(nextDays);
@@ -295,7 +289,7 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
       .catch((caught) => { if (active) setError(getArabicErrorMessage(caught, "معرفناش نحمّل الجدول.")); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [anchorDate, fetchDays, mode, requestedWeekday, userId]);
+  }, [anchorDate, fetchDays, requestedWeekday, userId]);
 
   const orderedDays = useMemo(() => [...days].sort((a, b) => WEEKDAYS_STARTING_SATURDAY.indexOf(a.weekday) - WEEKDAYS_STARTING_SATURDAY.indexOf(b.weekday)), [days]);
   const orderedWeek = useMemo(() => [...weekDays].sort((a, b) => a.scheduleDate.localeCompare(b.scheduleDate)), [weekDays]);
@@ -414,28 +408,13 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
     setBusy(true);
     setError(null);
     try {
-      await addSplitExercise({ splitDayId: selectedBase.id, exercise, isPersonalAddition: mode === "personal" });
+      await addSplitExercise({ splitDayId: selectedBase.id, exercise, isPersonalAddition: true });
       setSelectedExercise("");
       setShowCustomExercise(false);
       await loadAll();
       setMessage(`${translateExerciseName(exercise.name)} اتضاف لـ${titleFor(selectedBase)}.`);
     } catch (caught) {
       setError(getArabicErrorMessage(caught, "معرفناش نضيف التمرين."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function resetBase() {
-    if (!window.confirm("ترجّع جدولك الأساسي لجدول الجروب؟")) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await resetPersonalSplitToGroup(userId);
-      await loadAll();
-      setMessage("جدولك الأساسي رجع لجدول الجروب.");
-    } catch (caught) {
-      setError(getArabicErrorMessage(caught, "معرفناش نرجّع الجدول."));
     } finally {
       setBusy(false);
     }
@@ -492,7 +471,7 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
 
   if (isLoading) return <div className="h-72 animate-pulse rounded-[24px] border border-white/[0.06] bg-white/[0.035]" />;
   if (!selectedBase) {
-    return mode === "personal" ? (
+    return (
       <div className="space-y-4 pb-20 pt-4">
         <section className="gc-plan-hero p-5">
           <p className="gc-eyebrow">{ar ? "ابدأ خطتك" : "Start your plan"}</p>
@@ -501,7 +480,7 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
         </section>
         <SplitSetupChooser onChanged={loadAll} />
       </div>
-    ) : <p className="gc-card p-5 text-sm text-neutral-400">{ar ? "مفيش أيام في الجدول لسه." : "No plan days yet."}</p>;
+    );
   }
 
   const selected = view === "base" ? selectedBase : selectedWeek;
@@ -517,31 +496,27 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
 
   return (
     <div className="space-y-4 pb-20 pt-4">
-      {mode === "personal" ? (
-        <section className="gc-card p-2">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-black/20 p-1">
-            <button type="button" onClick={() => { setView("week"); setEditingDay(false); }} className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "week" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}>{ar ? "الأسبوع ده" : "This Week"}<span className="mt-0.5 block text-[9px] font-semibold opacity-65">{ar ? "تغييرات الأسبوع الحالي فقط" : "Changes only this week"}</span></button>
-            <button type="button" onClick={() => { setView("base"); setEditingDay(false); }} className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "base" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}>{ar ? "الخطة المتكررة" : "Repeating Plan"}<span className="mt-0.5 block text-[9px] font-semibold opacity-65">{ar ? "جدولك الافتراضي كل أسبوع" : "Your default weekly schedule"}</span></button>
-          </div>
-        </section>
-      ) : null}
+      <section className="gc-card p-2">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-black/20 p-1">
+          <button type="button" onClick={() => { setView("week"); setEditingDay(false); }} className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "week" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}>{ar ? "الأسبوع ده" : "This Week"}<span className="mt-0.5 block text-[9px] font-semibold opacity-65">{ar ? "تغييرات الأسبوع الحالي فقط" : "Changes only this week"}</span></button>
+          <button type="button" onClick={() => { setView("base"); setEditingDay(false); }} className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "base" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}>{ar ? "الخطة المتكررة" : "Repeating Plan"}<span className="mt-0.5 block text-[9px] font-semibold opacity-65">{ar ? "جدولك الافتراضي كل أسبوع" : "Your default weekly schedule"}</span></button>
+        </div>
+      </section>
 
       <section className="gc-card p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="gc-eyebrow">{view === "week" ? (ar ? "الأسبوع ده" : "This Week") : mode === "group" ? (ar ? "جدول الجروب" : "Group plan") : (ar ? "الجدول الأساسي" : "Repeating Plan")}</p>
+            <p className="gc-eyebrow">{view === "week" ? (ar ? "الأسبوع ده" : "This Week") : (ar ? "الجدول الأساسي" : "Repeating Plan")}</p>
             <h2 className="mt-1 text-lg font-black">{view === "week" ? (ar ? "اختار اليوم وعدّله" : "Choose a day to edit") : (ar ? "اختار اليوم وعدّل تمارينه" : "Choose a day and edit its workout")}</h2>
           </div>
-          {view === "week" ? <button type="button" disabled={busy} onClick={() => void resetCurrentWeek()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.08]" aria-label={ar ? "رجّع الأسبوع ده" : "Reset this week"}><RotateCcw className="h-4 w-4" /></button> : mode === "personal" ? <button type="button" disabled={busy} onClick={() => void resetBase()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.08]" aria-label={ar ? "رجّع لجدول الجروب" : "Reset to group plan"}><RotateCcw className="h-4 w-4" /></button> : null}
+          {view === "week" ? <button type="button" disabled={busy} onClick={() => void resetCurrentWeek()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.08]" aria-label={ar ? "رجّع الأسبوع ده" : "Reset this week"}><RotateCcw className="h-4 w-4" /></button> : null}
         </div>
 
-        {mode === "personal" ? (
-          <div className="gc-plan-inline-stats mt-3">
-            <span><strong>{activeTrainingDays}</strong> {ar ? "تمرين" : "training days"}</span>
-            <span><strong>{7 - activeTrainingDays}</strong> {ar ? "راحة" : "rest days"}</span>
-            <span><strong>{baseExerciseCount}</strong> {ar ? "تمرين محفوظ" : "saved exercises"}</span>
-          </div>
-        ) : null}
+        <div className="gc-plan-inline-stats mt-3">
+          <span><strong>{activeTrainingDays}</strong> {ar ? "تمرين" : "training days"}</span>
+          <span><strong>{7 - activeTrainingDays}</strong> {ar ? "راحة" : "rest days"}</span>
+          <span><strong>{baseExerciseCount}</strong> {ar ? "تمرين محفوظ" : "saved exercises"}</span>
+        </div>
 
         <div className="gc-week-strip mt-3" role="tablist" aria-label={ar ? "اختار يوم من الجدول" : "Choose a plan day"}>
           {(view === "week" ? orderedWeek : orderedDays).map((day) => {
@@ -582,25 +557,23 @@ export function SplitManager({ mode, groupId, userId, role }: SplitManagerProps)
         })() : null}
       </section>
 
-      {mode === "personal" ? (
-        <details className="gc-list-panel group">
-          <summary className="gc-list-row min-h-16 list-none [&::-webkit-details-marker]:hidden">
-            <span className="gc-workout-option-icon"><WandSparkles className="h-4 w-4" /></span>
-            <span className="min-w-0 flex-1">
-              <strong className="block text-sm">{ar ? "أدوات الخطة" : "Plan tools"}</strong>
-              <small className="mt-0.5 block text-[11px] font-semibold text-neutral-500">{ar ? "إنشاء · استيراد · تحليل" : "Create · Import · Analyze"}</small>
-            </span>
-            <ChevronDown className="h-4 w-4 text-neutral-500 transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="space-y-3 border-t border-[var(--border)] p-3">
-            <SplitSetupChooser onChanged={loadAll} />
-            <details className="rounded-xl border border-[var(--border)]">
-              <summary className="gc-list-row list-none [&::-webkit-details-marker]:hidden"><Target className="h-4 w-4 text-emerald-400" /><span className="min-w-0 flex-1 font-bold">{ar ? "تحليل الخطة" : "Plan analysis"}</span><ChevronDown className="h-4 w-4 text-neutral-500" /></summary>
-              <div className="border-t border-[var(--border)] p-2"><PlanAuditPanel userId={userId} revision={planRevision} /></div>
-            </details>
-          </div>
-        </details>
-      ) : null}
+      <details className="gc-list-panel group">
+        <summary className="gc-list-row min-h-16 list-none [&::-webkit-details-marker]:hidden">
+          <span className="gc-workout-option-icon"><WandSparkles className="h-4 w-4" /></span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-sm">{ar ? "أدوات الخطة" : "Plan tools"}</strong>
+            <small className="mt-0.5 block text-[11px] font-semibold text-neutral-500">{ar ? "إنشاء · استيراد · تحليل" : "Create · Import · Analyze"}</small>
+          </span>
+          <ChevronDown className="h-4 w-4 text-neutral-500 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-3 border-t border-[var(--border)] p-3">
+          <SplitSetupChooser onChanged={loadAll} />
+          <details className="rounded-xl border border-[var(--border)]">
+            <summary className="gc-list-row list-none [&::-webkit-details-marker]:hidden"><Target className="h-4 w-4 text-emerald-400" /><span className="min-w-0 flex-1 font-bold">{ar ? "تحليل الخطة" : "Plan analysis"}</span><ChevronDown className="h-4 w-4 text-neutral-500" /></summary>
+            <div className="border-t border-[var(--border)] p-2"><PlanAuditPanel userId={userId} revision={planRevision} /></div>
+          </details>
+        </div>
+      </details>
 
       {error ? <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm font-semibold text-red-300">{error}</p> : null}
       {message ? <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm font-semibold text-emerald-300">{message}</p> : null}

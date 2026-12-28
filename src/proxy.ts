@@ -19,6 +19,6 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico, manifest, icons, service worker
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|brand/).*)",
   ],
 };

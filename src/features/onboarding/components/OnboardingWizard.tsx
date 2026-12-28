@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -219,13 +218,6 @@ export function OnboardingWizard({
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
             {busy ? (ar ? "بنجهّز…" : "Getting ready…") : (ar ? "ابدأ" : "Get started")}
           </button>
-
-          {!hasWorkspace ? (
-            <div className="grid grid-cols-2 gap-2">
-              <Link href="/create-group" className="gc-secondary-button">{ar ? "اعمل Crew" : "Create Crew"}</Link>
-              <Link href="/join-group" className="gc-secondary-button">{ar ? "ادخل Crew" : "Join Crew"}</Link>
-            </div>
-          ) : null}
         </>
       ) : null}
 

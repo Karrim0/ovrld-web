@@ -145,13 +145,27 @@ export async function fetchWorkoutSessionById(
 }
 
 export async function fetchActiveWorkoutSession(): Promise<WorkoutSessionWithDetails | null> {
-  const supabase = createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  const currentUser = userData.user;
-  if (userError || !currentUser) throw new Error("لازم تسجّل دخول الأول.");
+  if (!getCurrentNetworkStatus()) {
+    return getLocalActiveWorkout();
+  }
 
-  const local = await getLocalActiveWorkout(currentUser.id);
-  if (!getCurrentNetworkStatus()) return local;
+  const supabase = createClient();
+  let currentUserId: UUID | null = null;
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) {
+      const offlineFallback = await getLocalActiveWorkout();
+      if (offlineFallback) return offlineFallback;
+      throw new Error("لازم تسجّل دخول الأول.");
+    }
+    currentUserId = userData.user.id;
+  } catch (error) {
+    const offlineFallback = await getLocalActiveWorkout();
+    if (offlineFallback) return offlineFallback;
+    throw error;
+  }
+
+  const local = await getLocalActiveWorkout(currentUserId);
 
   if (local && await hasPendingMutationsForWorkoutSession(local.id)) {
     return local;
@@ -161,7 +175,7 @@ export async function fetchActiveWorkoutSession(): Promise<WorkoutSessionWithDet
     const { data, error } = await supabase
       .from("workout_sessions")
       .select(SESSION_SELECT)
-      .eq("user_id", currentUser.id)
+      .eq("user_id", currentUserId)
       .eq("status", "in_progress")
       .order("started_at", { ascending: false })
       .limit(1)

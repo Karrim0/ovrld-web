@@ -97,10 +97,6 @@ async function fetchSplitRows(
   return (data as unknown as SplitDayQueryRow[]).map(mapSplitDay);
 }
 
-export async function fetchGroupSplit(groupId: UUID): Promise<SplitDayWithDetails[]> {
-  return fetchSplitRows("group", groupId);
-}
-
 export async function fetchPersonalSplit(userId: UUID): Promise<SplitDayWithDetails[]> {
   const existing = personalSplitRequests.get(userId);
   if (existing) return existing;
@@ -164,15 +160,6 @@ export async function fetchEffectiveWeekSchedule(
   } finally {
     if (effectiveWeekRequests.get(requestKey) === request) effectiveWeekRequests.delete(requestKey);
   }
-}
-
-export async function resetPersonalSplitToGroup(userId: UUID): Promise<SplitDayWithDetails[]> {
-  const supabase = createClient();
-  const { error } = await supabase.rpc("reset_personal_split_to_group");
-  if (error) throw new Error(error.message);
-  const days = await fetchSplitRows("personal", userId);
-  await cachePersonalSplit(days);
-  return days;
 }
 
 export async function updateSplitDaySettings(input: SplitDaySettingsInput): Promise<void> {
