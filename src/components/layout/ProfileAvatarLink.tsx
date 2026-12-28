@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CircleUserRound } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
 
 export interface ProfileAvatarLinkProps {
   avatarUrl: string | null;
@@ -10,6 +11,7 @@ export interface ProfileAvatarLinkProps {
 }
 
 export function ProfileAvatarLink({ avatarUrl, displayName }: ProfileAvatarLinkProps) {
+  const { t } = useLanguage();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
 
@@ -17,8 +19,8 @@ export function ProfileAvatarLink({ avatarUrl, displayName }: ProfileAvatarLinkP
     <Link
       href="/profile"
       className="gc-avatar-link relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full"
-      aria-label={`افتح بروفايل وإعدادات ${displayName}`}
-      title="حسابي والإعدادات"
+      aria-label={t(`افتح بروفايل وإعدادات ${displayName}`, `Open profile and settings for ${displayName}`)}
+      title={t("حسابي والإعدادات", "Account & settings")}
     >
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element

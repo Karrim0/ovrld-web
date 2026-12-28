@@ -1,5 +1,8 @@
+"use client";
+
+import { useLanguage } from "@/contexts/language-context";
 import type { MuscleGroup } from "@/types";
-import { muscleLabelAr } from "@/lib/localization";
+import { muscleLabel } from "@/lib/localization";
 import type { MuscleActivityLevel } from "../types";
 
 export interface BodyMapProps {
@@ -19,10 +22,12 @@ function MuscleShape({
   activity: MuscleActivityLevel[];
   children: React.ReactNode;
 }) {
+  const { language, t } = useLanguage();
   const intensity = getIntensity(activity, muscle);
+  const label = muscleLabel(muscle, language);
   return (
     <g
-      aria-label={`${muscleLabelAr(muscle)}: نشاط نسبي ${Math.round(intensity * 100)}%`}
+      aria-label={t(`${label}: نشاط نسبي ${Math.round(intensity * 100)}%`, `${label}: ${Math.round(intensity * 100)}% relative activity`)}
       className="text-emerald-500 transition-opacity"
       style={{ opacity: 0.14 + intensity * 0.86 }}
     >
@@ -32,9 +37,10 @@ function MuscleShape({
 }
 
 function FrontBody({ activity }: { activity: MuscleActivityLevel[] }) {
+  const { t } = useLanguage();
   return (
-    <svg viewBox="0 0 180 390" role="img" aria-label="نشاط العضلات من قدام" className="h-[310px] w-full max-w-[180px]">
-      <title>نشاط عضلات الجسم من قدام</title>
+    <svg viewBox="0 0 180 390" role="img" aria-label={t("نشاط العضلات من قدام", "Front muscle activity")} className="h-[310px] w-full max-w-[180px]">
+      <title>{t("نشاط عضلات الجسم من قدام", "Front body muscle activity")}</title>
       <g fill="none" stroke="currentColor" strokeWidth="3" className="text-neutral-300 dark:text-neutral-700">
         <circle cx="90" cy="30" r="20" />
         <path d="M70 52 C55 64 45 88 45 116 L35 190 M110 52 C125 64 135 88 135 116 L145 190" />
@@ -76,9 +82,10 @@ function FrontBody({ activity }: { activity: MuscleActivityLevel[] }) {
 }
 
 function BackBody({ activity }: { activity: MuscleActivityLevel[] }) {
+  const { t } = useLanguage();
   return (
-    <svg viewBox="0 0 180 390" role="img" aria-label="نشاط العضلات من ورا" className="h-[310px] w-full max-w-[180px]">
-      <title>نشاط عضلات الجسم من ورا</title>
+    <svg viewBox="0 0 180 390" role="img" aria-label={t("نشاط العضلات من ورا", "Back muscle activity")} className="h-[310px] w-full max-w-[180px]">
+      <title>{t("نشاط عضلات الجسم من ورا", "Back body muscle activity")}</title>
       <g fill="none" stroke="currentColor" strokeWidth="3" className="text-neutral-300 dark:text-neutral-700">
         <circle cx="90" cy="30" r="20" />
         <path d="M70 52 C55 64 45 88 45 116 L35 190 M110 52 C125 64 135 88 135 116 L145 190" />
@@ -117,14 +124,15 @@ function BackBody({ activity }: { activity: MuscleActivityLevel[] }) {
 }
 
 export function BodyMap({ muscleActivity }: BodyMapProps) {
+  const { t } = useLanguage();
   return (
     <div className="grid grid-cols-2 gap-2 rounded-[28px] border bg-white p-3 shadow-sm dark:bg-neutral-950">
       <div className="text-center">
-        <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">قدّام</p>
+        <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">{t("قدّام", "Front")}</p>
         <FrontBody activity={muscleActivity} />
       </div>
       <div className="text-center">
-        <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">ورا</p>
+        <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-neutral-500">{t("ورا", "Back")}</p>
         <BackBody activity={muscleActivity} />
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { fetchProgressIntelligence, type ProgressIntelligenceSummary } from "@/features/progress/services/progress-intelligence.service";
 import { fetchAdherenceSummary, type AdherenceSummary } from "@/features/progress/services/progress.service";
+import type { AppLanguage } from "@/lib/localization/runtime";
 import type { UUID } from "@/types";
 
 export type ProcessLoopTone = "positive" | "neutral" | "watch" | "body";
@@ -41,20 +42,24 @@ function bodyCheckInIsDue(intelligence: ProgressIntelligenceSummary): boolean {
 function buildPrimaryAction(
   intelligence: ProgressIntelligenceSummary,
   adherence: AdherenceSummary,
+  language: AppLanguage,
 ): ProcessLoopAction {
+  const ar = language === "ar";
   const bodyDue = bodyCheckInIsDue(intelligence);
   if (bodyDue) {
     return {
       id: "body-checkin",
       kind: "body",
       tone: "body",
-      eyebrow: "خطوة صغيرة دلوقتي",
-      title: intelligence.body?.latest ? "معاد قراءة الوزن جه" : "سجّل نقطة البداية",
+      eyebrow: ar ? "خطوة صغيرة دلوقتي" : "Quick step",
+      title: intelligence.body?.latest
+        ? (ar ? "معاد قراءة الوزن جه" : "Weigh-in due")
+        : (ar ? "سجّل نقطة البداية" : "Log your starting weight"),
       detail: intelligence.body?.latest
-        ? "قراءة سريعة كفاية. الاتجاه أهم من رقم يوم واحد."
-        : "عندك هدف جسم متسجل؛ أول قراءة هتفتح متابعة الاتجاه.",
+        ? (ar ? "قراءة سريعة كفاية. الاتجاه أهم من رقم يوم واحد." : "A quick weigh-in is enough. The trend matters more than one day.")
+        : (ar ? "عندك هدف جسم متسجل؛ أول قراءة هتفتح متابعة الاتجاه." : "You have a body goal set; your first weigh-in starts the trend."),
       href: "/progress/body",
-      cta: "سجّل القراءة",
+      cta: ar ? "سجّل القراءة" : "Log weigh-in",
     };
   }
 
@@ -66,14 +71,14 @@ function buildPrimaryAction(
       id: `attention-${attention.exerciseId}`,
       kind: "attention",
       tone: "watch",
-      eyebrow: "خلي عينك هنا",
-      title: "محتاج متابعة",
+      eyebrow: ar ? "خلي عينك هنا" : "Watch this",
+      title: ar ? "محتاج متابعة" : "Needs attention",
       exerciseName: attention.exerciseName,
       detail: attention.status === "slipping"
-        ? "الأداء نازل عن الفترة اللي قبلها. راقب التنفيذ والراحة كذا تمرينة قبل ما تغيّر الخطة."
-        : "الأرقام ثابتة بقالها كذا تسجيل. حاول تكسب عدة أو جودة تنفيذ قبل أي تغيير كبير.",
+        ? (ar ? "الأداء نازل عن الفترة اللي قبلها. راقب التنفيذ والراحة كذا تمرينة قبل ما تغيّر الخطة." : "Performance dipped compared to the previous window. Watch recovery and form before changing your plan.")
+        : (ar ? "الأرقام ثابتة بقالها كذا تسجيل. حاول تكسب عدة أو جودة تنفيذ قبل أي تغيير كبير." : "Numbers have stayed flat for a few logs. Aim for one extra rep or cleaner form before major changes."),
       href: `/progress/exercises/${attention.exerciseId}`,
-      cta: "شوف الاتجاه",
+      cta: ar ? "شوف الاتجاه" : "View trend",
     };
   }
 
@@ -83,11 +88,15 @@ function buildPrimaryAction(
       id: "weekly-loop",
       kind: "adherence",
       tone: "neutral",
-      eyebrow: "حلقة الأسبوع",
-      title: remaining === 1 ? "فاضلك تمرينة واحدة على الخطة" : `فاضلك ${remaining} تمرينات على الخطة`,
-      detail: "مش محتاج تعوّض كل حاجة مرة واحدة. كمّل أقرب تمرينة وخلي التسجيل هو المرجع.",
+      eyebrow: ar ? "حلقة الأسبوع" : "Weekly loop",
+      title: ar
+        ? (remaining === 1 ? "فاضلك تمرينة واحدة على الخطة" : `فاضلك ${remaining} تمرينات على الخطة`)
+        : `${remaining} ${remaining === 1 ? "workout" : "workouts"} left on plan`,
+      detail: ar
+        ? "مش محتاج تعوّض كل حاجة مرة واحدة. كمّل أقرب تمرينة وخلي التسجيل هو المرجع."
+        : "No need to make everything up at once. Just hit the next workout and keep logging.",
       href: "/workout/today",
-      cta: "افتح تمرينة النهارده",
+      cta: ar ? "افتح تمرينة النهارده" : "Open today's workout",
     };
   }
 
@@ -99,12 +108,14 @@ function buildPrimaryAction(
       id: `improving-${improving.exerciseId}`,
       kind: "progress",
       tone: "positive",
-      eyebrow: "العملية ماشية",
-      title: "بيتحسن",
+      eyebrow: ar ? "العملية ماشية" : "Momentum",
+      title: ar ? "بيتحسن" : "Improving",
       exerciseName: improving.exerciseName,
-      detail: `مؤشر القوة أعلى بحوالي ${Math.abs(improving.strengthDeltaPercent ?? 0).toFixed(1)}%. خليك ثابت في التسجيل والتنفيذ.`,
+      detail: ar
+        ? `مؤشر القوة أعلى بحوالي ${Math.abs(improving.strengthDeltaPercent ?? 0).toFixed(1)}%. خليك ثابت في التسجيل والتنفيذ.`
+        : `Estimated strength is up about ${Math.abs(improving.strengthDeltaPercent ?? 0).toFixed(1)}%. Stay consistent.`,
       href: `/progress/exercises/${improving.exerciseId}`,
-      cta: "شوف التقدم",
+      cta: ar ? "شوف التقدم" : "View progress",
     };
   }
 
@@ -113,11 +124,13 @@ function buildPrimaryAction(
       id: "collect-first",
       kind: "collecting",
       tone: "neutral",
-      eyebrow: "لسه بنبني الصورة",
-      title: "أول كام تمرينة هما نقطة البداية",
-      detail: "سجّل الوزن والعدات زي ما حصلوا فعلًا. بعد كذا جلسة OVRLD هيبدأ يفرّق بين التقدم والتذبذب.",
+      eyebrow: ar ? "لسه بنبني الصورة" : "Building baseline",
+      title: ar ? "أول كام تمرينة هما نقطة البداية" : "Your first few workouts set the baseline",
+      detail: ar
+        ? "سجّل الوزن والعدات زي ما حصلوا فعلًا. بعد كذا جلسة OVRLD هيبدأ يفرّق بين التقدم والتذبذب."
+        : "Log weights and reps as they happen. After a few sessions OVRLD will separate progress from noise.",
       href: "/workout/today",
-      cta: "افتح تمرينة النهارده",
+      cta: ar ? "افتح تمرينة النهارده" : "Open today's workout",
     };
   }
 
@@ -125,22 +138,27 @@ function buildPrimaryAction(
     id: "steady-process",
     kind: "progress",
     tone: "positive",
-    eyebrow: "مفيش إنذار محتاج قرار",
-    title: "كمّل بنفس الإيقاع",
-    detail: "الأرقام مستقرة ومفيش إشارة قوية تستاهل تغيّر الجدول دلوقتي.",
+    eyebrow: ar ? "مفيش إنذار محتاج قرار" : "Steady",
+    title: ar ? "كمّل بنفس الإيقاع" : "Keep the rhythm",
+    detail: ar
+      ? "الأرقام مستقرة ومفيش إشارة قوية تستاهل تغيّر الجدول دلوقتي."
+      : "Numbers look steady with no signal that warrants changing your plan.",
     href: "/progress",
-    cta: "راجع الاتجاه",
+    cta: ar ? "راجع الاتجاه" : "Review trend",
   };
 }
 
-export async function fetchProcessLoop(userId: UUID): Promise<ProcessLoopSnapshot> {
+export async function fetchProcessLoop(
+  userId: UUID,
+  language: AppLanguage = "ar",
+): Promise<ProcessLoopSnapshot> {
   const [intelligence, adherence] = await Promise.all([
-    fetchProgressIntelligence(userId),
+    fetchProgressIntelligence(userId, language),
     fetchAdherenceSummary(userId),
   ]);
 
   return {
-    action: buildPrimaryAction(intelligence, adherence),
+    action: buildPrimaryAction(intelligence, adherence, language),
     weeklyCompleted: adherence.weeklyCompleted,
     weeklyScheduled: adherence.weeklyScheduled,
     weeklyAdherence: adherence.weekly,

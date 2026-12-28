@@ -7,7 +7,7 @@ export default async function PersonalRecordsPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="أرقامك القياسية" showBackButton />
+      <DashboardHeader title="الأرقام القياسية" titleEn="Personal records" showBackButton />
       <PageContainer className="pb-8"><PersonalRecordsClient userId={user.id} /></PageContainer>
     </>
   );

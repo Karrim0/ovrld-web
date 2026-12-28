@@ -3,12 +3,14 @@ import { ShieldCheck, WifiOff } from "lucide-react";
 import { LanguageSwitcher } from "@/components/localization/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { getServerI18n } from "@/lib/localization/server";
 
 export interface AuthShellProps {
   children: ReactNode;
 }
 
-export function AuthShell({ children }: AuthShellProps) {
+export async function AuthShell({ children }: AuthShellProps) {
+  const { t } = await getServerI18n();
   return (
     <main className="gc-auth-shell relative flex min-h-dvh items-center justify-center overflow-hidden px-3 py-6 sm:px-6 sm:py-8">
       <div className="gc-auth-toolbar absolute top-3 z-20 flex items-center gap-2 sm:top-6">
@@ -25,25 +27,25 @@ export function AuthShell({ children }: AuthShellProps) {
               <span className="gc-brand-mark grid h-12 w-12 place-items-center rounded-2xl">
                 <BrandMark className="h-7 w-7" />
               </span>
-              <p data-no-localize className="gc-eyebrow">TRAIN · LOG · PROGRESS</p>
+              <p className="gc-eyebrow">TRAIN · LOG · PROGRESS</p>
             </div>
             <h2 className="mt-20 max-w-md text-5xl font-bold leading-[1.02] tracking-[-0.055em]">
-              تمرينك وأرقامك، من غير زحمة.
+              {t("تمرينك وأرقامك، من غير زحمة.", "Your workouts and numbers, distraction-free.")}
             </h2>
             <p className="gc-muted mt-5 max-w-lg text-base leading-7">
-              جدول واضح، تسجيل سريع، وتقدم مبني على اللي بتعمله فعلًا.
+              {t("جدول واضح، تسجيل سريع، وتقدم مبني على اللي بتعمله فعلًا.", "A clear plan, fast logging, and progress built on what you actually lift.")}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="gc-auth-feature p-4">
               <WifiOff className="h-5 w-5 text-emerald-500 dark:text-emerald-300" />
-              <p className="mt-3 font-bold">شغال من غير نت</p>
-              <p className="gc-muted mt-1 text-xs leading-5">كمّل تسجيل حتى لو نت الجيم ضعيف.</p>
+              <p className="mt-3 font-bold">{t("شغال من غير نت", "Works offline")}</p>
+              <p className="gc-muted mt-1 text-xs leading-5">{t("كمّل تسجيل حتى لو نت الجيم ضعيف.", "Keep logging even with zero gym signal.")}</p>
             </div>
             <div className="gc-auth-feature p-4">
               <ShieldCheck className="h-5 w-5 text-emerald-500 dark:text-emerald-300" />
-              <p className="mt-3 font-bold">خصوصيتك محفوظة</p>
-              <p className="gc-muted mt-1 text-xs leading-5">إنت اللي بتحدد الجروب يشوف إيه.</p>
+              <p className="mt-3 font-bold">{t("خصوصيتك محفوظة", "Private by default")}</p>
+              <p className="gc-muted mt-1 text-xs leading-5">{t("بياناتك وتقدمك خاصين بيك لوحدك.", "Your data and progress stay strictly yours.")}</p>
             </div>
           </div>
         </section>
@@ -54,7 +56,7 @@ export function AuthShell({ children }: AuthShellProps) {
               <span className="gc-brand-mark grid h-11 w-11 place-items-center rounded-2xl">
                 <BrandMark className="h-6 w-6" />
               </span>
-              <p data-no-localize className="gc-muted min-w-0 truncate text-xs font-black uppercase tracking-[0.16em]">TRAIN · LOG · PROGRESS</p>
+              <p className="gc-muted min-w-0 truncate text-xs font-black uppercase tracking-[0.16em]">TRAIN · LOG · PROGRESS</p>
             </div>
             {children}
           </div>

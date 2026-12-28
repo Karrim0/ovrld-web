@@ -16,7 +16,7 @@ function percent(value: number | null) {
 }
 
 export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const ar = language === "ar";
   const [snapshot, setSnapshot] = useState<GainModeSnapshot | null | undefined>(undefined);
   const [applyingPlan, setApplyingPlan] = useState(false);
@@ -24,11 +24,11 @@ export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
 
   useEffect(() => {
     let active = true;
-    void fetchGainModeSnapshot(userId)
+    void fetchGainModeSnapshot(userId, language)
       .then((next) => { if (active) setSnapshot(next); })
       .catch(() => { if (active) setSnapshot(null); });
     return () => { active = false; };
-  }, [userId]);
+  }, [language, userId]);
 
   async function applyRecommendedPlan() {
     const confirmed = window.confirm(ar
@@ -40,7 +40,7 @@ export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
     setPlanMessage(null);
     try {
       await applySplitTemplate("gain_glutes_4");
-      const next = await fetchGainModeSnapshot(userId);
+      const next = await fetchGainModeSnapshot(userId, language);
       setSnapshot(next);
       setPlanMessage(ar
         ? "الخطة اتربطت بـGain Mode: السبت/الاثنين/الأربعاء Lower، الأحد Upper، والثلاثاء/الخميس/الجمعة راحة."
@@ -85,9 +85,9 @@ export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
         <div className="flex items-start gap-3">
           <span className="gc-gain-plan-score-ring">{compatibility.score === null ? "—" : compatibility.score}</span>
           <div className="min-w-0 flex-1">
-            <p className="gc-eyebrow">{ar ? "توافق الجدول" : "Plan match"} · {t(compatibility.focusLabel)}</p>
-            <h2 className="mt-1 text-lg font-black">{t(compatibility.title)}</h2>
-            <p className="mt-1 text-xs leading-5 text-neutral-500">{t(compatibility.detail)}</p>
+            <p className="gc-eyebrow">{ar ? "توافق الجدول" : "Plan match"} · {compatibility.focusLabel}</p>
+            <h2 className="mt-1 text-lg font-black">{compatibility.title}</h2>
+            <p className="mt-1 text-xs leading-5 text-neutral-500">{compatibility.detail}</p>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-[10px] font-bold text-neutral-500">
@@ -114,7 +114,7 @@ export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
           <div className="mt-4 space-y-3">
             {compatibility.priorityLoads.map((item) => (
               <div key={item.muscle} className="gc-plan-load-row">
-                <div className="flex items-center justify-between gap-3 text-xs"><strong>{t(item.muscle)}</strong><span className="tabular-nums text-neutral-500">{item.sets} {ar ? "سِت" : "sets"} · {item.exposureDays} {ar ? "يوم" : item.exposureDays === 1 ? "day" : "days"}</span></div>
+                <div className="flex items-center justify-between gap-3 text-xs"><strong>{item.muscle}</strong><span className="tabular-nums text-neutral-500">{item.sets} {ar ? "سِت" : "sets"} · {item.exposureDays} {ar ? "يوم" : item.exposureDays === 1 ? "day" : "days"}</span></div>
                 <div className="gc-progress-track mt-1.5"><span style={{ width: `${Math.min(100, (item.sets / maxLoad) * 100)}%` }} /></div>
               </div>
             ))}
@@ -127,7 +127,7 @@ export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
           <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-neutral-500" /><h3 className="text-sm font-black">{ar ? "الحفاظ على التوازن" : "Maintain balance"}</h3></div>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {compatibility.maintenanceLoads.map((item) => (
-              <div key={item.muscle} className="gc-mini-plan-load"><span>{t(item.muscle)}</span><strong>{item.sets}</strong><small>{item.exposureDays} {ar ? "يوم" : item.exposureDays === 1 ? "day" : "days"}</small></div>
+              <div key={item.muscle} className="gc-mini-plan-load"><span>{item.muscle}</span><strong>{item.sets}</strong><small>{item.exposureDays} {ar ? "يوم" : item.exposureDays === 1 ? "day" : "days"}</small></div>
             ))}
           </div>
         </section>
@@ -136,7 +136,7 @@ export function GainTrainingIntegrationClient({ userId }: { userId: UUID }) {
       {compatibility.insights.length ? (
         <section className="gc-list-panel overflow-hidden">
           <div className="gc-list-row"><TrendingUp className="h-4 w-4 text-emerald-400" /><strong className="min-w-0 flex-1 text-sm">{ar ? "ملاحظات التوزيع" : "Distribution notes"}</strong></div>
-          {compatibility.insights.map((insight, index) => <div key={`${insight}-${index}`} className="gc-list-row border-t border-[var(--border)]"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--surface-overlay)] text-[10px] font-black">{index + 1}</span><span className="min-w-0 flex-1 text-xs leading-5 text-neutral-500">{t(insight)}</span></div>)}
+          {compatibility.insights.map((insight, index) => <div key={`${insight}-${index}`} className="gc-list-row border-t border-[var(--border)]"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--surface-overlay)] text-[10px] font-black">{index + 1}</span><span className="min-w-0 flex-1 text-xs leading-5 text-neutral-500">{insight}</span></div>)}
         </section>
       ) : null}
 

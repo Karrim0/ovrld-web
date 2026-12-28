@@ -1,3 +1,4 @@
+import type { AppLanguage } from "@/lib/localization/runtime";
 import type { WorkoutSet } from "@/types";
 
 export type ExercisePerformanceTrend = "first" | "improved" | "matched" | "adjusted";
@@ -22,12 +23,18 @@ function performanceScore(sets: WorkoutSet[]) {
 export function compareExercisePerformance(
   currentSets: WorkoutSet[],
   previousSets: WorkoutSet[],
+  language: AppLanguage = "ar",
 ): ExercisePerformanceComparison {
+  const ar = language === "ar";
   const current = completedSets(currentSets);
   const previous = completedSets(previousSets);
 
   if (current.length === 0 || previous.length === 0) {
-    return { trend: "first", label: "أول نقطة بداية", percentChange: null };
+    return {
+      trend: "first",
+      label: ar ? "أول نقطة بداية" : "New baseline",
+      percentChange: null,
+    };
   }
 
   const sameSets =
@@ -38,30 +45,41 @@ export function compareExercisePerformance(
     });
 
   if (sameSets) {
-    return { trend: "matched", label: "نفس آخر تمرينة", percentChange: 0 };
+    return {
+      trend: "matched",
+      label: ar ? "نفس آخر تمرينة" : "Matched last time",
+      percentChange: 0,
+    };
   }
 
   const previousScore = performanceScore(previous);
   const currentScore = performanceScore(current);
   if (previousScore <= 0) {
-    return { trend: "adjusted", label: "الأداء اتغيّر", percentChange: null };
+    return {
+      trend: "adjusted",
+      label: ar ? "الأداء اتغيّر" : "Performance adjusted",
+      percentChange: null,
+    };
   }
 
   const percentChange = ((currentScore - previousScore) / previousScore) * 100;
+  const formattedPct = Math.abs(percentChange) >= 10
+    ? Math.abs(percentChange).toFixed(0)
+    : Math.abs(percentChange).toFixed(1);
+
   if (percentChange > 0.5) {
     return {
       trend: "improved",
-      label: `شغل أكتر بنسبة ${percentChange >= 10 ? percentChange.toFixed(0) : percentChange.toFixed(1)}%`,
+      label: ar ? `شغل أكتر بنسبة ${formattedPct}%` : `+${formattedPct}% volume`,
       percentChange,
     };
   }
 
   return {
     trend: "adjusted",
-    label:
-      percentChange < -0.5
-        ? `أخف النهارده بنسبة ${Math.abs(percentChange) >= 10 ? Math.abs(percentChange).toFixed(0) : Math.abs(percentChange).toFixed(1)}%`
-        : "الأداء اتغيّر",
+    label: percentChange < -0.5
+      ? (ar ? `أخف النهارده بنسبة ${formattedPct}%` : `-${formattedPct}% today`)
+      : (ar ? "الأداء اتغيّر" : "Performance adjusted"),
     percentChange,
   };
 }

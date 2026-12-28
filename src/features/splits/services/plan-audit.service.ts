@@ -1,5 +1,6 @@
 import { fetchBodyProgress } from "@/features/body-progress/services/body-progress.service";
 import type { BodyGoalType } from "@/features/body-progress/types";
+import type { AppLanguage } from "@/lib/localization/runtime";
 import type { MuscleGroup, UUID } from "@/types";
 import { fetchPersonalSplit } from "./split.service";
 
@@ -33,42 +34,45 @@ export interface PlanAuditResult {
 }
 
 const MUSCLES: MuscleGroup[] = [
-  "chest",
-  "back",
-  "shoulders",
-  "biceps",
-  "triceps",
-  "quads",
-  "hamstrings",
-  "glutes",
-  "calves",
-  "core",
+  "chest", "back", "shoulders", "biceps", "triceps",
+  "quads", "hamstrings", "glutes", "calves", "core",
 ];
 
 const BIG_AREAS: MuscleGroup[] = ["chest", "back", "shoulders", "quads", "hamstrings", "glutes"];
 
-function goalContext(goalType: BodyGoalType | null): PlanAuditInsight | null {
+function goalContext(goalType: BodyGoalType | null, language: AppLanguage): PlanAuditInsight | null {
+  const ar = language === "ar";
   if (goalType === "gain_weight" || goalType === "lose_weight" || goalType === "maintain_weight") {
-    const verb = goalType === "gain_weight" ? "زيادة الوزن" : goalType === "lose_weight" ? "خسارة الوزن" : "تثبيت الوزن";
+    const verb = ar
+      ? (goalType === "gain_weight" ? "زيادة الوزن" : goalType === "lose_weight" ? "خسارة الوزن" : "تثبيت الوزن")
+      : (goalType === "gain_weight" ? "weight gain" : goalType === "lose_weight" ? "weight loss" : "weight maintenance");
     return {
       id: "scale-goal-context",
       tone: "neutral",
-      title: `الجدول لوحده مش بيحكم على ${verb}`,
-      detail: "OVRLD يقدر يراجع توزيع التمرين والتقدم، لكن اتجاه الوزن محتاج قياسات جسم منتظمة وعوامل خارج الجدول كمان.",
+      title: ar ? `الجدول لوحده مش بيحكم على ${verb}` : `Your split alone doesn't determine ${verb}`,
+      detail: ar
+        ? "OVRLD يقدر يراجع توزيع التمرين والتقدم، لكن اتجاه الوزن محتاج قياسات جسم منتظمة وعوامل خارج الجدول كمان."
+        : "OVRLD evaluates training distribution and progress, while weight trends also depend on nutrition and recovery.",
     };
   }
   if (goalType === "muscle_gain" || goalType === "recomposition") {
     return {
       id: "muscle-goal-context",
       tone: "positive",
-      title: "هنقارن الخطة بالتغطية والتكرار",
-      detail: "لأن هدفك مرتبط ببناء العضلات، التدقيق بيركز على العضلات اللي بتوصلها الخطة وعدد مرات ظهورها خلال الأسبوع.",
+      title: ar ? "هنقارن الخطة بالتغطية والتكرار" : "Checking coverage & frequency",
+      detail: ar
+        ? "لأن هدفك مرتبط ببناء العضلات، التدقيق بيركز على العضلات اللي بتوصلها الخطة وعدد مرات ظهورها."
+        : "Because your goal is muscle building, this audit checks which muscles your split hits and how often.",
     };
   }
   return null;
 }
 
-export async function fetchPlanAudit(userId: UUID): Promise<PlanAuditResult> {
+export async function fetchPlanAudit(
+  userId: UUID,
+  language: AppLanguage = "ar",
+): Promise<PlanAuditResult> {
+  const ar = language === "ar";
   const [days, body] = await Promise.all([
     fetchPersonalSplit(userId),
     fetchBodyProgress(userId).catch(() => null),
@@ -116,31 +120,52 @@ export async function fetchPlanAudit(userId: UUID): Promise<PlanAuditResult> {
   const totalWeighted = muscles.reduce((sum, item) => sum + item.weightedSets, 0);
   const insights: PlanAuditInsight[] = [];
 
-  const context = goalContext(body?.goal?.goalType ?? null);
+  const context = goalContext(body?.goal?.goalType ?? null, language);
   if (context) insights.push(context);
 
   if (trainingDays.length === 0) {
-    insights.push({ id: "no-training-days", tone: "watch", title: "لسه مفيش أيام تمرين", detail: "اختار أيامك وحط التمارين الأول، وبعدها التدقيق يبقى له معنى." });
+    insights.push({
+      id: "no-training-days",
+      tone: "watch",
+      title: ar ? "لسه مفيش أيام تمرين" : "No training days yet",
+      detail: ar ? "اختار أيامك وحط التمارين الأول، وبعدها التدقيق يبقى له معنى." : "Add workout days and exercises first to get useful insights.",
+    });
   } else if (exerciseSlots === 0) {
-    insights.push({ id: "empty-training-days", tone: "watch", title: "أيام التمرين فاضية", detail: "عندك أيام تمرين، بس مفيش تمارين محفوظة جواها لسه." });
+    insights.push({
+      id: "empty-training-days",
+      tone: "watch",
+      title: ar ? "أيام التمرين فاضية" : "Training days are empty",
+      detail: ar ? "عندك أيام تمرين، بس مفيش تمارين محفوظة جواها لسه." : "You have training days configured, but no exercises added yet.",
+    });
   } else {
     if (missingBigAreas.length > 0) {
       insights.push({
         id: "missing-big-areas",
         tone: "watch",
-        title: `${missingBigAreas.length} مناطق كبيرة مش ظاهرة في الخطة`,
-        detail: "ده مش معناه تلقائيًا إن الجدول غلط، لكنه شيء يستاهل تبص عليه لو هدفك جسم متوازن أو بناء عضل عام.",
+        title: ar ? `${missingBigAreas.length} مناطق كبيرة مش ظاهرة في الخطة` : `${missingBigAreas.length} major areas aren't covered`,
+        detail: ar
+          ? "ده مش معناه تلقائيًا إن الجدول غلط، لكنه شيء يستاهل تبص عليه لو هدفك جسم متوازن."
+          : "Not automatically a flaw, but worth checking if you want balanced full-body development.",
       });
     } else {
-      insights.push({ id: "big-area-coverage", tone: "positive", title: "المناطق الكبيرة كلها موجودة", detail: "الخطة فيها شغل مباشر أو مساعد للصدر والظهر والكتف والرجل الأمامية والخلفية والجلووتس." });
+      insights.push({
+        id: "big-area-coverage",
+        tone: "positive",
+        title: ar ? "المناطق الكبيرة كلها موجودة" : "All major muscle groups covered",
+        detail: ar
+          ? "الخطة فيها شغل مباشر أو مساعد للصدر والظهر والكتف والرجل الأمامية والخلفية والجلووتس."
+          : "Chest, back, shoulders, quads, hamstrings, and glutes all get direct or supporting work.",
+      });
     }
 
     if (oneTouchAreas.length >= 3) {
       insights.push({
         id: "single-exposure",
         tone: "neutral",
-        title: `${oneTouchAreas.length} مناطق بتظهر في يوم واحد بس`,
-        detail: "لو التقدم فيها واقف بعد فترة، التكرار الأسبوعي يبقى من أول الحاجات اللي تستاهل المراجعة.",
+        title: ar ? `${oneTouchAreas.length} مناطق بتظهر في يوم واحد بس` : `${oneTouchAreas.length} areas are trained only once per cycle`,
+        detail: ar
+          ? "لو التقدم فيها واقف بعد فترة، التكرار الأسبوعي يبقى من أول الحاجات اللي تستاهل المراجعة."
+          : "If progress stalls there, increasing frequency is one of the easiest levers to review.",
       });
     }
 
@@ -148,15 +173,24 @@ export async function fetchPlanAudit(userId: UUID): Promise<PlanAuditResult> {
       insights.push({
         id: "concentrated-load",
         tone: "neutral",
-        title: "جزء كبير من الخطة مركز في عضلة واحدة",
-        detail: "مش مشكلة لو ده مقصود، لكن OVRLD بيعلّمهولك عشان يبقى قرار واعي مش صدفة من تركيب الجدول.",
+        title: ar ? "جزء كبير من الخطة مركز في عضلة واحدة" : "Volume is heavily concentrated on one area",
+        detail: ar
+          ? "مش مشكلة لو ده مقصود، لكن OVRLD بيعلّمهولك عشان يبقى قرار واعي."
+          : "Totally fine if intentional—just highlighted so it's a conscious choice.",
       });
     }
 
     const chest = loads.get("chest")!.weightedSets;
     const back = loads.get("back")!.weightedSets;
     if (Math.max(chest, back) > 0 && Math.min(chest, back) > 0 && Math.max(chest, back) / Math.min(chest, back) >= 2) {
-      insights.push({ id: "upper-balance", tone: "neutral", title: "في فرق واضح بين شغل الصدر والظهر", detail: "لو الفرق مقصود تمام؛ لو مش مقصود، راجع توزيع التمارين قبل ما تزود حجم الخطة كلها." });
+      insights.push({
+        id: "upper-balance",
+        tone: "neutral",
+        title: ar ? "في فرق واضح بين شغل الصدر والظهر" : "Noticeable chest vs. back imbalance",
+        detail: ar
+          ? "لو الفرق مقصود تمام؛ لو مش مقصود، راجع توزيع التمارين."
+          : "Fine if intentional; otherwise consider balancing push and pull volume.",
+      });
     }
   }
 

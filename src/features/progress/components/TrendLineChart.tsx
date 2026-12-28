@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/contexts/language-context";
+
 interface TrendPoint {
   label: string;
   value: number;
@@ -9,15 +11,20 @@ export function TrendLineChart({
   points,
   valueLabel,
   formatValue = (value) => Math.round(value).toString(),
-  emptyMessage = "مفيش بيانات تقدم لسه.",
+  emptyMessage,
 }: {
   points: TrendPoint[];
   valueLabel: string;
   formatValue?: (value: number) => string;
   emptyMessage?: string;
 }) {
+  const { t } = useLanguage();
   if (points.length === 0 || points.every((point) => point.value === 0)) {
-    return <div className="grid h-48 place-items-center rounded-2xl border border-dashed text-sm text-neutral-500">{emptyMessage}</div>;
+    return (
+      <div className="grid h-48 place-items-center rounded-2xl border border-dashed text-sm text-neutral-500">
+        {emptyMessage ?? t("مفيش بيانات تقدم لسه.", "No progress data yet.")}
+      </div>
+    );
   }
 
   const width = 640;
@@ -41,8 +48,8 @@ export function TrendLineChart({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-black/20 p-2">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full" role="img" aria-label={`رسم تطور ${valueLabel}`}>
-        <title>{valueLabel} التطور</title>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full" role="img" aria-label={t(`رسم تطور ${valueLabel}`, `${valueLabel} trend chart`)}>
+        <title>{t(`تطور ${valueLabel}`, `${valueLabel} trend`)}</title>
         {[0, 0.5, 1].map((ratio) => {
           const y = paddingTop + chartHeight * ratio;
           const value = maxValue - span * ratio;

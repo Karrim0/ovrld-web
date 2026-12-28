@@ -1,6 +1,6 @@
 "use client";
 
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { LanguageSwitcher } from "@/components/localization/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { useLanguage } from "@/contexts/language-context";
@@ -69,10 +69,10 @@ export function ProfileSettingsClient({ userId }: ProfileSettingsClientProps) {
         setGoal(bodyValue.goal?.goalType ?? "track_only");
       })
       .catch((caught) => {
-        if (active) setError(getArabicErrorMessage(caught, "معرفناش نحمّل الحساب."));
+        if (active) setError(getLocalizedErrorMessage(caught, language, "معرفناش نحمّل الحساب.", "Could not load account."));
       });
     return () => { active = false; };
-  }, [userId]);
+  }, [language, userId]);
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -83,7 +83,7 @@ export function ProfileSettingsClient({ userId }: ProfileSettingsClientProps) {
       setAvatarUrl(url);
       setMessage(ar ? "الصورة اترفعت. اضغط حفظ عشان تحدّث حسابك." : "Photo uploaded. Save your account to apply it.");
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نرفع الصورة.") : "We could not upload the photo.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نرفع الصورة.", "We could not upload the photo."));
     } finally {
       setIsSaving(false);
     }
@@ -102,7 +102,7 @@ export function ProfileSettingsClient({ userId }: ProfileSettingsClientProps) {
       setProfile(updated);
       setMessage(ar ? "الحساب اتحفظ." : "Account saved.");
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نحفظ الحساب.") : "We could not save the account.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ الحساب.", "We could not save the account."));
     } finally {
       setIsSaving(false);
     }
@@ -160,7 +160,7 @@ export function ProfileSettingsClient({ userId }: ProfileSettingsClientProps) {
       setWeight(refreshedBody.latest?.weightKg ? String(refreshedBody.latest.weightKg) : weight);
       setMessage(ar ? "بيانات التدريب والجسم اتحفظت." : "Training and body profile saved.");
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نحفظ بيانات الملف.") : "We could not save the profile details.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ بيانات الملف.", "We could not save the profile details."));
     } finally {
       setIsSaving(false);
     }

@@ -2,18 +2,22 @@
 
 import { Cloud, CloudOff, LoaderCircle, RefreshCw } from "lucide-react";
 import { useNetworkStatus } from "@/hooks/use-network-status";
-import { SYNC_STATE_LABELS } from "@/constants/sync";
+import { useLanguage } from "@/contexts/language-context";
+import { SYNC_STATE_LABELS, SYNC_STATE_LABELS_EN } from "@/constants/sync";
 
 export function SyncStatusIndicator() {
+  const { language, t } = useLanguage();
   const { isOnline, syncStatus, pendingSyncCount, lastSyncError, retrySync } = useNetworkStatus();
 
   const label = !isOnline
     ? pendingSyncCount > 0
-      ? `${pendingSyncCount} مستنيين المزامنة`
-      : "من غير نت"
+      ? t(`${pendingSyncCount} مستنيين المزامنة`, `${pendingSyncCount} pending sync`)
+      : t("من غير نت", "Offline")
     : pendingSyncCount > 0 && syncStatus === "idle"
-      ? `${pendingSyncCount} مستنيين المزامنة`
-      : SYNC_STATE_LABELS[syncStatus];
+      ? t(`${pendingSyncCount} مستنيين المزامنة`, `${pendingSyncCount} pending sync`)
+      : language === "ar"
+        ? SYNC_STATE_LABELS[syncStatus]
+        : SYNC_STATE_LABELS_EN[syncStatus];
 
   const Icon = !isOnline ? CloudOff : syncStatus === "syncing" ? LoaderCircle : Cloud;
 
@@ -28,7 +32,7 @@ export function SyncStatusIndicator() {
       <span className="hidden sm:inline">{label}</span>
       {syncStatus === "error" ? (
         <button type="button" onClick={() => void retrySync()} className="inline-flex items-center gap-1 text-red-400">
-          <RefreshCw className="h-3.5 w-3.5" /> جرّب تاني
+          <RefreshCw className="h-3.5 w-3.5" /> {t("جرّب تاني", "Retry")}
         </button>
       ) : null}
     </div>

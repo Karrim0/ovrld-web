@@ -1,4 +1,5 @@
 import { addDaysToDate, getTodayISODate, toISODateOnly } from "@/lib/dates";
+import type { AppLanguage } from "@/lib/localization";
 import { fetchBodyProgress, hasCircumference } from "@/features/body-progress/services/body-progress.service";
 import { fetchWorkoutHistory } from "@/features/workouts/services/workout-session.service";
 import type { ISODateOnlyString, ISODateString, UUID } from "@/types";
@@ -28,7 +29,12 @@ function numberText(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export async function fetchGainHistory(userId: UUID, days = 90): Promise<GainHistorySnapshot> {
+export async function fetchGainHistory(
+  userId: UUID,
+  days = 90,
+  language: AppLanguage = "ar",
+): Promise<GainHistorySnapshot> {
+  const ar = language === "ar";
   const endDate = getTodayISODate();
   const startDate = toISODateOnly(addDaysToDate(new Date(), -(Math.max(7, Math.min(days, 365)) - 1)));
 
@@ -53,10 +59,14 @@ export async function fetchGainHistory(userId: UUID, days = 90): Promise<GainHis
       type: "nutrition",
       date,
       timestamp,
-      title: "تسجيل الأكل",
+      title: ar ? "تسجيل الأكل" : "Food log",
       primary: `${summary.caloriesKcal.toLocaleString("en-US")} kcal`,
-      secondary: `${numberText(summary.proteinGrams)}g بروتين`,
-      meta: [`${entries.length} تسجيل${entries.length === 1 ? "" : "ات"}`],
+      secondary: ar ? `${numberText(summary.proteinGrams)}g بروتين` : `${numberText(summary.proteinGrams)}g protein`,
+      meta: [
+        ar
+          ? `${entries.length} تسجيل${entries.length === 1 ? "" : "ات"}`
+          : `${entries.length} entr${entries.length === 1 ? "y" : "ies"}`,
+      ],
     });
   }
 
@@ -64,20 +74,23 @@ export async function fetchGainHistory(userId: UUID, days = 90): Promise<GainHis
     const date = measurement.measuredAt.slice(0, 10);
     if (date < startDate || date > endDate) continue;
     const circumference = hasCircumference(measurement);
+    const unitCm = ar ? "سم" : "cm";
     const circumferenceMeta = [
-      measurement.waistCm == null ? null : `وسط ${numberText(measurement.waistCm)} سم`,
-      measurement.hipsCm == null ? null : `أرداف ${numberText(measurement.hipsCm)} سم`,
-      measurement.chestCm == null ? null : `صدر ${numberText(measurement.chestCm)} سم`,
-      measurement.thighCm == null ? null : `فخذ ${numberText(measurement.thighCm)} سم`,
+      measurement.waistCm == null ? null : `${ar ? "وسط" : "Waist"} ${numberText(measurement.waistCm)} ${unitCm}`,
+      measurement.hipsCm == null ? null : `${ar ? "أرداف" : "Hips"} ${numberText(measurement.hipsCm)} ${unitCm}`,
+      measurement.chestCm == null ? null : `${ar ? "صدر" : "Chest"} ${numberText(measurement.chestCm)} ${unitCm}`,
+      measurement.thighCm == null ? null : `${ar ? "فخذ" : "Thigh"} ${numberText(measurement.thighCm)} ${unitCm}`,
     ].filter((value): value is string => Boolean(value));
     events.push({
       id: `body:${measurement.id}`,
       type: circumference ? "measurements" : "weight",
       date,
       timestamp: measurement.measuredAt,
-      title: circumference ? "قياسات الجسم" : "الوزن",
-      primary: `${numberText(measurement.weightKg)} كجم`,
-      secondary: circumference ? "تحديث الوزن والقياسات" : "قراءة وزن",
+      title: circumference ? (ar ? "قياسات الجسم" : "Body measurements") : (ar ? "الوزن" : "Weight"),
+      primary: `${numberText(measurement.weightKg)} ${ar ? "كجم" : "kg"}`,
+      secondary: circumference
+        ? (ar ? "تحديث الوزن والقياسات" : "Weight & measurements updated")
+        : (ar ? "قراءة وزن" : "Weigh-in"),
       meta: circumferenceMeta,
     });
   }
@@ -92,10 +105,16 @@ export async function fetchGainHistory(userId: UUID, days = 90): Promise<GainHis
       type: "workout",
       date,
       timestamp: session.completedAt ?? session.updatedAt,
-      title: "تمرين مكتمل",
-      primary: `${session.exercises.length} تمارين · ${completedSets} سِت`,
-      secondary: session.durationSeconds > 0 ? `${Math.round(session.durationSeconds / 60)} دقيقة` : "اتسجل في Gym Mode",
-      meta: volume > 0 ? [`${Math.round(volume).toLocaleString("en-US")} كجم volume`] : [],
+      title: ar ? "تمرين مكتمل" : "Completed workout",
+      primary: ar
+        ? `${session.exercises.length} تمارين · ${completedSets} سِت`
+        : `${session.exercises.length} exercises · ${completedSets} sets`,
+      secondary: session.durationSeconds > 0
+        ? (ar ? `${Math.round(session.durationSeconds / 60)} دقيقة` : `${Math.round(session.durationSeconds / 60)} min`)
+        : (ar ? "اتسجل في Gym Mode" : "Logged in Gym Mode"),
+      meta: volume > 0
+        ? [`${Math.round(volume).toLocaleString("en-US")} ${ar ? "كجم" : "kg"} volume`]
+        : [],
     });
   }
 

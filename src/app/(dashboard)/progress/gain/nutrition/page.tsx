@@ -7,7 +7,7 @@ export default async function GainNutritionPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="التغذية" showBackButton />
+      <DashboardHeader title="التغذية" titleEn="Nutrition" showBackButton />
       <PageContainer><GainNutritionPageClient userId={user.id} /></PageContainer>
     </>
   );

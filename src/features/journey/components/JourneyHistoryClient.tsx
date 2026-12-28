@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Activity, Award, CalendarClock, Dumbbell, Pencil, Ruler, Scale, X } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
-import { getArabicErrorMessage, translateExerciseName } from "@/lib/localization";
+import { formatLocalizedDate, getLocalizedErrorMessage, translateExerciseName, type AppLanguage } from "@/lib/localization";
 import type { UUID } from "@/types";
 import { updateBodyMeasurement } from "@/features/body-progress/services/body-progress.service";
 import { fetchJourneyHistory } from "../services/journey.service";
@@ -31,12 +31,12 @@ function eventClass(type: JourneyEventType) {
   return "gc-history-event-training";
 }
 
-function formatWhen(value: string, ar: boolean) {
-  return new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(value));
+function formatWhen(value: string, language: AppLanguage) {
+  return formatLocalizedDate(value, language, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
 export function JourneyHistoryClient({ userId }: { userId: UUID }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const ar = language === "ar";
   const [snapshot, setSnapshot] = useState<JourneyHistorySnapshot | null>(null);
   const [filter, setFilter] = useState<"all" | JourneyEventType>("all");
@@ -45,21 +45,21 @@ export function JourneyHistoryClient({ userId }: { userId: UUID }) {
   const [saving, setSaving] = useState(false);
 
   async function load() {
-    try { setSnapshot(await fetchJourneyHistory(userId)); }
-    catch (caught) { setError(getArabicErrorMessage(caught, ar ? "معرفناش نحمّل تاريخ الرحلة." : "Could not load journey history.")); }
+    try { setSnapshot(await fetchJourneyHistory(userId, language)); }
+    catch (caught) { setError(getLocalizedErrorMessage(caught, language, "معرفناش نحمّل تاريخ الرحلة.", "Could not load journey history.")); }
   }
 
   useEffect(() => {
     let active = true;
-    void fetchJourneyHistory(userId)
+    void fetchJourneyHistory(userId, language)
       .then((next) => {
         if (active) setSnapshot(next);
       })
       .catch((caught) => {
-        if (active) setError(getArabicErrorMessage(caught, ar ? "معرفناش نحمّل تاريخ الرحلة." : "Could not load journey history."));
+        if (active) setError(getLocalizedErrorMessage(caught, language, "معرفناش نحمّل تاريخ الرحلة.", "Could not load journey history."));
       });
     return () => { active = false; };
-  }, [ar, userId]);
+  }, [language, userId]);
   const events = useMemo(() => snapshot?.events.filter((event) => filter === "all" || event.type === filter) ?? [], [filter, snapshot]);
 
   async function saveBody(event: FormEvent<HTMLFormElement>) {
@@ -80,7 +80,7 @@ export function JourneyHistoryClient({ userId }: { userId: UUID }) {
         weightKg: number("weightKg"), bodyFatPercentage: number("bodyFatPercentage"), waistCm: number("waistCm"), chestCm: number("chestCm"), hipsCm: number("hipsCm"), thighCm: number("thighCm"), upperArmCm: number("upperArmCm"), calfCm: number("calfCm"), neckCm: number("neckCm"),
       });
       setSelected(null); await load();
-    } catch (caught) { setError(getArabicErrorMessage(caught, ar ? "معرفناش نعدّل القراءة." : "Could not update this entry.")); }
+    } catch (caught) { setError(getLocalizedErrorMessage(caught, language, "معرفناش نعدّل القراءة.", "Could not update this entry.")); }
     finally { setSaving(false); }
   }
 
@@ -91,7 +91,7 @@ export function JourneyHistoryClient({ userId }: { userId: UUID }) {
       {error ? <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">{error}</p> : null}
       {snapshot ? (
         <section className="gc-card p-4 sm:p-5">
-          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-300/10 text-emerald-300"><Activity className="h-5 w-5" /></span><div><p className="gc-eyebrow">{ar ? "رحلتك" : "Your journey"}</p><h2 className="text-xl font-black">{snapshot.firstEventAt ? (ar ? `متابعة من ${new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(snapshot.firstEventAt))}` : `Tracking since ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(snapshot.firstEventAt))}`) : (ar ? "لسه هنبدأ أول سجل" : "Your first entry starts the journey")}</h2></div></div>
+          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-300/10 text-emerald-300"><Activity className="h-5 w-5" /></span><div><p className="gc-eyebrow">{ar ? "رحلتك" : "Your journey"}</p><h2 className="text-xl font-black">{snapshot.firstEventAt ? (ar ? `متابعة من ${formatLocalizedDate(snapshot.firstEventAt, "ar", { day: "numeric", month: "short", year: "numeric" })}` : `Tracking since ${formatLocalizedDate(snapshot.firstEventAt, "en", { day: "numeric", month: "short", year: "numeric" })}`) : (ar ? "لسه هنبدأ أول سجل" : "Your first entry starts the journey")}</h2></div></div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center"><div className="gc-stat"><strong>{snapshot.workoutCount}</strong><span>{ar ? "تمرين" : "workouts"}</span></div><div className="gc-stat"><strong>{snapshot.weightEntryCount}</strong><span>{ar ? "وزن" : "weigh-ins"}</span></div><div className="gc-stat"><strong>{snapshot.measurementEntryCount}</strong><span>{ar ? "مقاسات" : "measurements"}</span></div></div>
         </section>
       ) : null}
@@ -101,14 +101,14 @@ export function JourneyHistoryClient({ userId }: { userId: UUID }) {
       <section className="space-y-2">
         {events.length === 0 ? <div className="gc-empty-state"><CalendarClock className="h-6 w-6 text-neutral-500" /><h2 className="mt-2 font-black">{ar ? "مفيش أحداث هنا لسه" : "No events here yet"}</h2></div> : events.map((event) => {
           const Icon = iconFor(event.type);
-          return <button key={event.id} type="button" onClick={() => setSelected(event)} className={`gc-history-event ${eventClass(event.type)}`}><span className="gc-history-event-icon"><Icon className="h-4 w-4" /></span><span className="min-w-0 flex-1 text-start"><strong className="block truncate">{event.type === "exercise_log" || event.type === "personal_record" ? t(translateExerciseName(event.title)) : event.title}</strong><span className="mt-0.5 block text-xs font-semibold text-neutral-500">{event.summary}</span></span><span className="text-end text-[10px] font-semibold text-neutral-600">{formatWhen(event.occurredAt, ar)}</span></button>;
+          return <button key={event.id} type="button" onClick={() => setSelected(event)} className={`gc-history-event ${eventClass(event.type)}`}><span className="gc-history-event-icon"><Icon className="h-4 w-4" /></span><span className="min-w-0 flex-1 text-start"><strong className="block truncate">{event.type === "exercise_log" || event.type === "personal_record" ? translateExerciseName(event.title, language) : event.title}</strong><span className="mt-0.5 block text-xs font-semibold text-neutral-500">{event.summary}</span></span><span className="text-end text-[10px] font-semibold text-neutral-600">{formatWhen(event.occurredAt, language)}</span></button>;
         })}
       </section>
 
       {selected ? (
         <div className="fixed inset-0 z-50 flex items-end bg-black/55 p-3 sm:items-center sm:justify-center" onClick={() => setSelected(null)}>
           <div className="w-full max-w-md rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="gc-eyebrow">{formatWhen(selected.occurredAt, ar)}</p><h2 className="mt-1 truncate text-xl font-black">{selected.type === "exercise_log" || selected.type === "personal_record" ? t(translateExerciseName(selected.title)) : selected.title}</h2><p className="mt-1 text-sm font-semibold text-neutral-400">{selected.summary}</p></div><button type="button" onClick={() => setSelected(null)} className="gc-icon-button"><X className="h-4 w-4" /></button></div>
+            <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="gc-eyebrow">{formatWhen(selected.occurredAt, language)}</p><h2 className="mt-1 truncate text-xl font-black">{selected.type === "exercise_log" || selected.type === "personal_record" ? translateExerciseName(selected.title, language) : selected.title}</h2><p className="mt-1 text-sm font-semibold text-neutral-400">{selected.summary}</p></div><button type="button" onClick={() => setSelected(null)} className="gc-icon-button"><X className="h-4 w-4" /></button></div>
 
             {selected.type === "exercise_log" && selected.sessionId ? <div className="mt-4 grid grid-cols-2 gap-2"><Link href={`/workout/${selected.sessionId}`} className="gc-secondary-button">{ar ? "التفاصيل" : "Details"}</Link><Link href={`/workout/quick?session=${selected.sessionId}&edit=1`} className="gc-primary-button"><Pencil className="h-4 w-4" /> {ar ? "تعديل الأرقام" : "Edit numbers"}</Link></div> : null}
 

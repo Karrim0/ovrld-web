@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookmarkPlus, ChevronDown, Plus, Save, Search, Trash2 } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
 import type { ISODateOnlyString, UUID } from "@/types";
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import {
   deleteGainSavedMeal,
   fetchGainSavedMeals,
@@ -25,6 +26,7 @@ export function GainAiFoodLogger({
   loggedOn: ISODateOnlyString;
   onLogged: () => Promise<void> | void;
 }) {
+  const { language, t } = useLanguage();
   const [savedMeals, setSavedMeals] = useState<GainSavedMeal[]>([]);
   const [savedMealsAvailable, setSavedMealsAvailable] = useState(true);
   const [savedMealSearch, setSavedMealSearch] = useState("");
@@ -61,19 +63,19 @@ export function GainAiFoodLogger({
 
   const quickMeals = useMemo(() => savedMeals.slice(0, 6), [savedMeals]);
   const filteredMeals = useMemo(() => {
-    const query = savedMealSearch.trim().toLocaleLowerCase("ar-EG");
+    const query = savedMealSearch.trim().toLocaleLowerCase(language === "ar" ? "ar-EG" : "en-US");
     if (!query) return savedMeals;
-    return savedMeals.filter((meal) => meal.label.toLocaleLowerCase("ar-EG").includes(query));
-  }, [savedMealSearch, savedMeals]);
+    return savedMeals.filter((meal) => meal.label.toLocaleLowerCase(language === "ar" ? "ar-EG" : "en-US").includes(query));
+  }, [language, savedMealSearch, savedMeals]);
 
   async function logSavedMeal(meal: GainSavedMeal) {
     setError(null); setMessage(null); setBusy(true);
     try {
       await logGainSavedMeal(meal.id, loggedOn);
-      setMessage("الوجبة المحفوظة اتسجلت لليوم المختار.");
+      setMessage(t("الوجبة المحفوظة اتسجلت لليوم المختار.", "Saved meal logged for the selected date."));
       await Promise.all([refreshSavedMeals(), Promise.resolve(onLogged())]);
     } catch (caught) {
-      setError(getArabicErrorMessage(caught, "معرفناش نسجّل الوجبة المحفوظة."));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نسجّل الوجبة المحفوظة.", "Could not log saved meal."));
     } finally { setBusy(false); }
   }
 
@@ -87,9 +89,9 @@ export function GainAiFoodLogger({
       });
       setManualMealName(""); setManualMealCalories(""); setManualMealProtein("");
       await refreshSavedMeals();
-      setMessage("الوجبة اتحفظت.");
+      setMessage(t("الوجبة اتحفظت.", "Saved meal added."));
     } catch (caught) {
-      setError(getArabicErrorMessage(caught, "معرفناش نحفظ الوجبة."));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ الوجبة.", "Could not save meal."));
     } finally { setBusy(false); }
   }
 
@@ -99,7 +101,7 @@ export function GainAiFoodLogger({
       await deleteGainSavedMeal(userId, mealId);
       await refreshSavedMeals();
     } catch (caught) {
-      setError(getArabicErrorMessage(caught, "معرفناش نمسح الوجبة المحفوظة."));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نمسح الوجبة المحفوظة.", "Could not delete saved meal."));
     } finally { setBusy(false); }
   }
 
@@ -108,7 +110,7 @@ export function GainAiFoodLogger({
       {savedMealsAvailable ? (
         <div className="gc-saved-meals-box">
           <div className="flex items-center justify-between gap-3">
-            <div><p className="text-xs font-black">وجبات محفوظة</p><p className="mt-0.5 text-[10px] font-semibold text-neutral-500">ضغطة واحدة للتسجيل في اليوم المختار</p></div>
+            <div><p className="text-xs font-black">{t("وجبات محفوظة", "Saved meals")}</p><p className="mt-0.5 text-[10px] font-semibold text-neutral-500">{t("ضغطة واحدة للتسجيل في اليوم المختار", "One tap to log for the selected date")}</p></div>
             <span className="text-[10px] font-black tabular-nums text-neutral-500">{savedMeals.length}</span>
           </div>
 
@@ -121,38 +123,38 @@ export function GainAiFoodLogger({
                 </button>
               ))}
             </div>
-          ) : <p className="mt-2 text-[10px] font-semibold text-neutral-500">احفظ وجبة بتتكرر، وهتلاقيها هنا.</p>}
+          ) : <p className="mt-2 text-[10px] font-semibold text-neutral-500">{t("احفظ وجبة بتتكرر، وهتلاقيها هنا.", "Save a repeating meal and it will show up here.")}</p>}
 
           <details className="mt-2 group">
-            <summary className="flex min-h-9 list-none items-center gap-2 text-[10px] font-black text-neutral-500 [&::-webkit-details-marker]:hidden"><BookmarkPlus className="h-3.5 w-3.5" /><span className="min-w-0 flex-1">إدارة الوجبات المحفوظة</span><ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></summary>
+            <summary className="flex min-h-9 list-none items-center gap-2 text-[10px] font-black text-neutral-500 [&::-webkit-details-marker]:hidden"><BookmarkPlus className="h-3.5 w-3.5" /><span className="min-w-0 flex-1">{t("إدارة الوجبات المحفوظة", "Manage saved meals")}</span><ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /></summary>
             <div className="space-y-2 pt-2">
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--surface-overlay)] p-2.5">
-                <label className="col-span-2 text-[9px] font-black text-neutral-500">اسم الوجبة<input value={manualMealName} onChange={(event) => setManualMealName(event.target.value.slice(0, 80))} className="gc-input mt-1" placeholder="مثال: فطار ثابت" /></label>
+                <label className="col-span-2 text-[9px] font-black text-neutral-500">{t("اسم الوجبة", "Meal name")}<input value={manualMealName} onChange={(event) => setManualMealName(event.target.value.slice(0, 80))} className="gc-input mt-1" placeholder={t("مثال: فطار ثابت", "e.g. Daily breakfast")} /></label>
                 <label className="text-[9px] font-black text-neutral-500">kcal<input value={manualMealCalories} onChange={(event) => setManualMealCalories(event.target.value)} inputMode="numeric" className="gc-input mt-1 text-center" /></label>
-                <label className="text-[9px] font-black text-neutral-500">بروتين g<input value={manualMealProtein} onChange={(event) => setManualMealProtein(event.target.value)} inputMode="decimal" className="gc-input mt-1 text-center" /></label>
-                <button type="button" disabled={busy} onClick={() => void createManualSavedMeal()} className="gc-secondary-button col-span-2 min-h-9 disabled:opacity-50"><Save className="h-3.5 w-3.5" /> احفظ الوجبة</button>
+                <label className="text-[9px] font-black text-neutral-500">{t("بروتين g", "Protein g")}<input value={manualMealProtein} onChange={(event) => setManualMealProtein(event.target.value)} inputMode="decimal" className="gc-input mt-1 text-center" /></label>
+                <button type="button" disabled={busy} onClick={() => void createManualSavedMeal()} className="gc-secondary-button col-span-2 min-h-9 disabled:opacity-50"><Save className="h-3.5 w-3.5" /> {t("احفظ الوجبة", "Save meal")}</button>
               </div>
 
               {savedMeals.length > 6 ? (
                 <label className="relative block">
-                  <span className="sr-only">ابحث في الوجبات المحفوظة</span>
+                  <span className="sr-only">{t("ابحث في الوجبات المحفوظة", "Search saved meals")}</span>
                   <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
-                  <input value={savedMealSearch} onChange={(event) => setSavedMealSearch(event.target.value)} className="gc-input ps-9 text-xs" placeholder="ابحث باسم الوجبة…" />
+                  <input value={savedMealSearch} onChange={(event) => setSavedMealSearch(event.target.value)} className="gc-input ps-9 text-xs" placeholder={t("ابحث باسم الوجبة…", "Search by meal name…")} />
                 </label>
               ) : null}
 
               {filteredMeals.map((meal) => (
                 <div key={meal.id} className="gc-food-entry gap-2">
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-xs">{meal.label}</strong><span className="text-[10px] tabular-nums text-neutral-500">{meal.caloriesKcal} kcal · {numberText(meal.proteinGrams)}g · استُخدمت {meal.useCount}</span></span>
-                  <button type="button" disabled={busy} onClick={() => void logSavedMeal(meal)} className="gc-secondary-button min-h-8 shrink-0 px-2.5 text-[10px] disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> سجّل</button>
-                  <button type="button" disabled={busy} onClick={() => void removeSavedMeal(meal.id)} aria-label="امسح الوجبة المحفوظة" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-red-400/10 hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <span className="min-w-0 flex-1"><strong className="block truncate text-xs">{meal.label}</strong><span className="text-[10px] tabular-nums text-neutral-500">{meal.caloriesKcal} kcal · {numberText(meal.proteinGrams)}g · {t(`استُخدمت ${meal.useCount}`, `used ${meal.useCount}x`)}</span></span>
+                  <button type="button" disabled={busy} onClick={() => void logSavedMeal(meal)} className="gc-secondary-button min-h-8 shrink-0 px-2.5 text-[10px] disabled:opacity-50"><Plus className="h-3.5 w-3.5" /> {t("سجّل", "Log")}</button>
+                  <button type="button" disabled={busy} onClick={() => void removeSavedMeal(meal.id)} aria-label={t("امسح الوجبة المحفوظة", "Delete saved meal")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-red-400/10 hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
-              {savedMeals.length > 0 && filteredMeals.length === 0 ? <p className="rounded-xl border border-dashed border-[var(--border)] p-3 text-center text-[10px] font-semibold text-neutral-500">مفيش وجبة بالاسم ده.</p> : null}
+              {savedMeals.length > 0 && filteredMeals.length === 0 ? <p className="rounded-xl border border-dashed border-[var(--border)] p-3 text-center text-[10px] font-semibold text-neutral-500">{t("مفيش وجبة بالاسم ده.", "No saved meal matches that search.")}</p> : null}
             </div>
           </details>
         </div>
-      ) : <p className="gc-inline-error">الوجبات المحفوظة محتاجة تحديث قاعدة البيانات Phase 11.</p>}
+      ) : <p className="gc-inline-error">{t("الوجبات المحفوظة محتاجة تحديث قاعدة البيانات.", "Saved meals require a database schema update.")}</p>}
 
       {error ? <p className="gc-inline-error">{error}</p> : null}
       {message ? <p className="gc-inline-success">{message}</p> : null}

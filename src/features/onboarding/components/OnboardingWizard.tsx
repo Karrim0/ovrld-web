@@ -18,7 +18,7 @@ import { createSoloWorkspace } from "@/features/groups/services/group.service";
 import { STARTER_PLANS, isGainPlanCompatibleGoal } from "@/features/splits/constants/starter-plans";
 import type { StarterPlanKey } from "@/features/splits/types";
 import type { ProfileSex, TrainingLevel, UUID } from "@/types";
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { clearLocalUserProductData } from "@/lib/offline";
 import { completeOnboarding, saveOnboardingSetup } from "../services/onboarding.service";
 import type { OnboardingGoal, TrainingSetupPath } from "../types";
@@ -103,7 +103,7 @@ export function OnboardingWizard({
       }
       setStep("basic");
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نجهّز مساحة التدريب.") : "We could not prepare your training workspace.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نجهّز مساحة التدريب.", "We could not prepare your training workspace."));
     } finally {
       setBusy(false);
     }
@@ -172,7 +172,7 @@ export function OnboardingWizard({
       setStep("ready");
       if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([14, 28, 14]);
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نحفظ إعداد البداية.") : "We could not save your setup. Please try again.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ إعداد البداية.", "We could not save your setup. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -186,7 +186,7 @@ export function OnboardingWizard({
       router.replace("/dashboard");
       router.refresh();
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "الإعداد اتحفظ، لكن معرفناش نقفل الـonboarding.") : "Your setup is saved, but onboarding could not be completed.");
+      setError(getLocalizedErrorMessage(caught, language, "الإعداد اتحفظ، لكن معرفناش نقفل الـonboarding.", "Your setup is saved, but onboarding could not be completed."));
     } finally {
       setBusy(false);
     }

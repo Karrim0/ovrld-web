@@ -18,10 +18,13 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
 import type { ISODateOnlyString, ProfileSex, UUID } from "@/types";
 import { getTodayISODate } from "@/lib/dates";
 import { fetchProfile } from "@/features/profile/services/profile.service";
-import { getArabicErrorMessage } from "@/lib/localization";
+import { formatLocalizedDate, getLocalizedErrorMessage } from "@/lib/localization";
+import type { AppLanguage } from "@/lib/localization/runtime";
+import { formatWeight } from "@/lib/utils/format";
 import { addBodyMeasurement, fetchBodyProgress, saveBodyGoal } from "../services/body-progress.service";
 import type { BodyProgressSnapshot } from "../types";
 import { BodyMeasurementsPanel } from "./BodyMeasurementsPanel";
@@ -38,36 +41,30 @@ function round(value: number, digits = 1) {
   return Math.round(value * factor) / factor;
 }
 
-function formatWeight(value: number | null) {
-  if (value === null) return "—";
-  return `${Number.isInteger(value) ? value : value.toFixed(1)} كجم`;
-}
-
-function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short" }).format(new Date(value));
-}
-
 function daysUntil(value: string | null) {
   if (!value) return null;
   return Math.ceil((new Date(value).getTime() - Date.now()) / 86_400_000);
 }
 
-function getBodyProgressLoadMessage(error: unknown) {
+function getBodyProgressLoadMessage(error: unknown, language: AppLanguage) {
   const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const bodySchemaMissing = /user_body_goals|body_measurements/iu.test(raw)
     && /schema cache|does not exist|could not find/iu.test(raw);
   if (bodySchemaMissing) {
-    return "متابعة الجسم محتاجة تحديث قاعدة البيانات مرة واحدة قبل ما تشتغل.";
+    return language === "ar"
+      ? "متابعة الجسم محتاجة تحديث قاعدة البيانات مرة واحدة قبل ما تشتغل."
+      : "Body tracking needs a one-time database update before it can load.";
   }
-  return getArabicErrorMessage(error, "معرفناش نحمّل متابعة جسمك.");
+  return getLocalizedErrorMessage(error, language, "معرفناش نحمّل متابعة جسمك.", "Could not load body tracking.");
 }
 
 function WeightSparkline({ snapshot }: { snapshot: BodyProgressSnapshot }) {
+  const { language, t } = useLanguage();
   const points = [...snapshot.measurements].reverse().slice(-12);
   if (points.length < 2) {
     return (
       <div className="grid h-28 place-items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 text-center text-xs leading-5 text-neutral-500">
-        سجّل وزنك مرتين عشان نبدأ نرسم الاتجاه الحقيقي بدل ما نحكم من قراءة واحدة.
+        {t("سجّل وزنك مرتين عشان نبدأ نرسم الاتجاه الحقيقي بدل ما نحكم من قراءة واحدة.", "Log your weight twice to start plotting your true trend instead of judging one reading.")}
       </div>
     );
   }
@@ -84,7 +81,7 @@ function WeightSparkline({ snapshot }: { snapshot: BodyProgressSnapshot }) {
 
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3">
-      <svg viewBox="0 0 100 88" className="h-32 w-full overflow-visible" role="img" aria-label="اتجاه الوزن">
+      <svg viewBox="0 0 100 88" className="h-32 w-full overflow-visible" role="img" aria-label={t("اتجاه الوزن", "Weight trend")}>
         <defs>
           <linearGradient id="weightArea" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="currentColor" stopOpacity="0.2" />
@@ -99,14 +96,15 @@ function WeightSparkline({ snapshot }: { snapshot: BodyProgressSnapshot }) {
         })}
       </svg>
       <div className="mt-1 flex items-center justify-between text-[10px] font-semibold text-neutral-500">
-        <span>{formatShortDate(points[0].measuredAt)}</span>
-        <span>{formatShortDate(points.at(-1)!.measuredAt)}</span>
+        <span>{formatLocalizedDate(points[0].measuredAt, language, { day: "numeric", month: "short" })}</span>
+        <span>{formatLocalizedDate(points.at(-1)!.measuredAt, language, { day: "numeric", month: "short" })}</span>
       </div>
     </div>
   );
 }
 
 export function BodyProgressClient({ userId }: { userId: UUID }) {
+  const { language, t } = useLanguage();
   const [snapshot, setSnapshot] = useState<BodyProgressSnapshot | null>(null);
   const [profileSex, setProfileSex] = useState<ProfileSex | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,6 +121,8 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
   const [note, setNote] = useState("");
   const selectedDateMeasurement = snapshot?.measurements.find((item) => item.measuredAt.slice(0, 10) === measurementDate) ?? null;
 
+  const weightText = (value: number | null) => (value === null ? "—" : formatWeight(value, language));
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -130,16 +130,14 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
       const [next, profile] = await Promise.all([fetchBodyProgress(userId), fetchProfile(userId)]);
       setProfileSex(profile?.sex ?? null);
       setSnapshot(next);
-      if (next.goal) {
-        setIntervalDays(next.goal.weighInIntervalDays.toString());
-      }
+      if (next.goal) setIntervalDays(next.goal.weighInIntervalDays.toString());
       setWeight(next.latest?.weightKg.toString() ?? "");
     } catch (caught) {
-      setError(getBodyProgressLoadMessage(caught));
+      setError(getBodyProgressLoadMessage(caught, language));
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [language, userId]);
 
   useEffect(() => {
     let active = true;
@@ -152,13 +150,13 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
         setWeight(next.latest?.weightKg.toString() ?? "");
       })
       .catch((caught) => {
-        if (active) setError(getBodyProgressLoadMessage(caught));
+        if (active) setError(getBodyProgressLoadMessage(caught, language));
       })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [userId]);
+  }, [language, userId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -186,10 +184,12 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
     window.localStorage.setItem(key, "1");
     const show = async () => {
       try {
+        const title = t("معاد متابعة وزنك", "Weigh-in reminder");
+        const body = t("سجّل قراءة سريعة وخلي OVRLD يتابع الاتجاه بدل التخمين.", "Log a quick weigh-in so OVRLD tracks your real trend.");
         const registration = await navigator.serviceWorker?.ready;
         if (registration) {
-          await registration.showNotification("معاد متابعة وزنك", {
-            body: "سجّل قراءة سريعة وخلي OVRLD يتابع الاتجاه بدل التخمين.",
+          await registration.showNotification(title, {
+            body,
             icon: "/icons/icon-192x192.png",
             badge: "/icons/icon-192x192.png",
             tag: "ovrld-weigh-in",
@@ -197,11 +197,11 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
           });
           return;
         }
-        new Notification("معاد متابعة وزنك", { body: "سجّل قراءة سريعة وخلي OVRLD يتابع الاتجاه." });
+        new Notification(title, { body });
       } catch { /* notification is an enhancement */ }
     };
     void show();
-  }, [snapshot?.nextWeighInAt]);
+  }, [snapshot?.nextWeighInAt, t]);
 
   const targetProgress = useMemo(() => {
     if (!snapshot?.start || !snapshot.latest || !snapshot.goal?.targetWeightKg) return null;
@@ -224,7 +224,7 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
   async function saveTrackingCadence() {
     const interval = Number(intervalDays);
     if (!Number.isInteger(interval) || interval < 1 || interval > 30) {
-      setError("اختار فترة متابعة من يوم لـ 30 يوم.");
+      setError(t("اختار فترة متابعة من يوم لـ 30 يوم.", "Choose a cadence between 1 and 30 days."));
       return;
     }
     setBusy(true); setError(null); setMessage(null);
@@ -237,10 +237,10 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
         weighInIntervalDays: interval,
         bodyMeasurementIntervalDays: snapshot?.goal?.bodyMeasurementIntervalDays ?? 28,
       });
-      setMessage("اتحفظ ميعاد متابعة الوزن.");
+      setMessage(t("اتحفظ ميعاد متابعة الوزن.", "Weigh-in schedule saved."));
       await load();
     } catch (caught) {
-      setError(getArabicErrorMessage(caught, "معرفناش نحفظ ميعاد المتابعة."));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ ميعاد المتابعة.", "Could not save weigh-in schedule."));
     } finally { setBusy(false); }
   }
 
@@ -248,12 +248,15 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
     const value = asNumber(weight);
     const fat = asNumber(bodyFat);
     if (value === null || value < 20 || value > 500) {
-      setError("اكتب وزنك الحالي بالكيلوجرام.");
+      setError(t("اكتب وزنك الحالي بالكيلوجرام.", "Enter your current weight in kg."));
       return;
     }
     setBusy(true); setError(null); setMessage(null);
     try {
-      if (measurementDate > getTodayISODate()) { setError("مينفعش تسجّل وزن في تاريخ مستقبلي."); return; }
+      if (measurementDate > getTodayISODate()) {
+        setError(t("مينفعش تسجّل وزن في تاريخ مستقبلي.", "You cannot log weight for a future date."));
+        return;
+      }
       await addBodyMeasurement(userId, {
         weightKg: value,
         bodyFatPercentage: fat,
@@ -261,10 +264,10 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
         measuredAt: new Date(`${measurementDate}T12:00:00`).toISOString(),
       });
       setBodyFat(""); setNote("");
-      setMessage("اتسجلت القراءة. هنستخدم الاتجاه، مش رقم يوم واحد.");
+      setMessage(t("اتسجلت القراءة. هنستخدم الاتجاه، مش رقم يوم واحد.", "Weigh-in saved. We'll track the trend, not a single day."));
       await load();
     } catch (caught) {
-      setError(getArabicErrorMessage(caught, "معرفناش نسجّل الوزن."));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نسجّل الوزن.", "Could not save weigh-in."));
     } finally { setBusy(false); }
   }
 
@@ -275,19 +278,19 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
 
   async function enableNotifications() {
     if (typeof window === "undefined" || !("Notification" in window)) {
-      setError("المتصفح ده مش بيدعم إشعارات الويب.");
+      setError(t("المتصفح ده مش بيدعم إشعارات الويب.", "This browser does not support web notifications."));
       return;
     }
     const permission = await Notification.requestPermission();
-    setMessage(permission === "granted" ? "الإشعارات اتفعلت. هنفكّرك لما يحين موعد المتابعة." : "تقدر تفعّل الإشعارات بعدين من إعدادات المتصفح.");
+    setMessage(permission === "granted"
+      ? t("الإشعارات اتفعلت. هنفكّرك لما يحين موعد المتابعة.", "Notifications enabled. We'll remind you when a weigh-in is due.")
+      : t("تقدر تفعّل الإشعارات بعدين من إعدادات المتصفح.", "You can enable notifications later in browser settings."));
   }
 
   if (loading) {
     return <div className="space-y-3 py-5"><div className="h-56 animate-pulse rounded-[30px] bg-white/[0.04]" /><div className="h-48 animate-pulse rounded-[24px] bg-white/[0.035]" /></div>;
   }
 
-  // A failed fetch leaves the snapshot empty. Do not continue into charts/cards that
-  // require a loaded snapshot (the old non-null assertion here caused a runtime crash).
   if (!snapshot) {
     return (
       <div className="space-y-4 pb-28 pt-4">
@@ -297,15 +300,15 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
               <Scale className="h-6 w-6" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="gc-eyebrow">متابعة الجسم</p>
-              <h2 className="mt-1 text-xl font-black">الميزة مش جاهزة للتحميل دلوقتي</h2>
+              <p className="gc-eyebrow">{t("متابعة الجسم", "Body tracking")}</p>
+              <h2 className="mt-1 text-xl font-black">{t("الميزة مش جاهزة للتحميل دلوقتي", "Unable to load right now")}</h2>
               <p className="mt-2 text-sm leading-6 text-neutral-500">
-                {error ?? "معرفناش نحمّل بيانات متابعة الجسم. جرّب تاني بعد لحظة."}
+                {error ?? t("معرفناش نحمّل بيانات متابعة الجسم. جرّب تاني بعد لحظة.", "Could not load body progress data. Try again shortly.")}
               </p>
             </div>
           </div>
           <button type="button" onClick={() => void load()} className="gc-secondary-button mt-4 w-full">
-            جرّب التحميل تاني
+            {t("جرّب التحميل تاني", "Try again")}
           </button>
         </section>
       </div>
@@ -318,9 +321,9 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
       {message ? <p className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4 text-sm font-semibold text-emerald-300">{message}</p> : null}
 
       <div className="gc-body-view-tabs gc-body-view-tabs-three">
-        <button type="button" onClick={() => selectView("overview")} className={activeView === "overview" ? "gc-body-view-tab-active" : ""}>نظرة عامة</button>
-        <button type="button" onClick={() => selectView("weight")} className={activeView === "weight" ? "gc-body-view-tab-active" : ""}>الوزن</button>
-        <button type="button" onClick={() => selectView("measurements")} className={activeView === "measurements" ? "gc-body-view-tab-active" : ""}>القياسات</button>
+        <button type="button" onClick={() => selectView("overview")} className={activeView === "overview" ? "gc-body-view-tab-active" : ""}>{t("نظرة عامة", "Overview")}</button>
+        <button type="button" onClick={() => selectView("weight")} className={activeView === "weight" ? "gc-body-view-tab-active" : ""}>{t("الوزن", "Weight")}</button>
+        <button type="button" onClick={() => selectView("measurements")} className={activeView === "measurements" ? "gc-body-view-tab-active" : ""}>{t("القياسات", "Measurements")}</button>
       </div>
 
       {activeView === "overview" ? (
@@ -329,113 +332,117 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
         <BodyMeasurementsPanel userId={userId} snapshot={snapshot} onSaved={load} />
       ) : (
         <>
-      <section className="gc-body-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7">
-        <div className="absolute -left-12 -top-16 h-44 w-44 rounded-full bg-emerald-300/10 blur-3xl" />
-        <div className="relative flex items-start justify-between gap-4">
-          <div>
-            <p className="gc-eyebrow">الوزن الحالي</p>
-            <h2 className="mt-2 text-3xl font-black tracking-[-0.05em] sm:text-4xl">{formatWeight(snapshot?.latest?.weightKg ?? null)}</h2>
-          </div>
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] bg-emerald-300/10 text-emerald-300"><Scale className="h-7 w-7" /></span>
-        </div>
-
-        <div className="relative mt-5 grid grid-cols-3 gap-2">
-          <div className="gc-glass-stat"><span>آخر تغيير</span><strong className={currentDelta && currentDelta > 0 ? "text-emerald-300" : currentDelta && currentDelta < 0 ? "text-sky-300" : ""}>{currentDelta === null ? "—" : `${currentDelta > 0 ? "+" : ""}${currentDelta} كجم`}</strong></div>
-          <div className="gc-glass-stat"><span>من البداية</span><strong>{totalDelta === null ? "—" : `${totalDelta > 0 ? "+" : ""}${totalDelta} كجم`}</strong></div>
-          <div className="gc-glass-stat"><span>المستهدف</span><strong>{formatWeight(snapshot?.goal?.targetWeightKg ?? null)}</strong></div>
-        </div>
-
-        {targetProgress !== null ? (
-          <div className="relative mt-5">
-            <div className="mb-2 flex items-center justify-between text-xs font-bold"><span>المسافة للهدف</span><span>{targetProgress}%</span></div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]"><div className="h-full rounded-full bg-emerald-300 transition-all" style={{ width: `${targetProgress}%` }} /></div>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="gc-card p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div><p className="gc-eyebrow">قياس جديد</p><h3 className="mt-1 text-lg font-black">الوزن</h3></div>
-          <Gauge className="h-5 w-5 text-emerald-300" />
-        </div>
-
-        <div className="mt-4 rounded-[22px] border border-white/[0.07] bg-white/[0.025] p-3">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => nudgeWeight(-0.1)} className="gc-weight-nudge" aria-label="نقص 0.1 كجم"><Minus className="h-5 w-5" /></button>
-            <label className="min-w-0 flex-1 text-center">
-              <span className="sr-only">الوزن الحالي</span>
-              <div className="flex items-end justify-center gap-1">
-                <input inputMode="decimal" type="number" step="0.1" min="20" max="500" value={weight} onChange={(event) => setWeight(event.target.value)} className="gc-weight-input" placeholder="70.0" />
-                <span className="pb-2 text-sm font-bold text-neutral-500">كجم</span>
+          <section className="gc-body-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7">
+            <div className="absolute -left-12 -top-16 h-44 w-44 rounded-full bg-emerald-300/10 blur-3xl" />
+            <div className="relative flex items-start justify-between gap-4">
+              <div>
+                <p className="gc-eyebrow">{t("الوزن الحالي", "Current weight")}</p>
+                <h2 className="mt-2 text-3xl font-black tracking-[-0.05em] sm:text-4xl">{weightText(snapshot?.latest?.weightKg ?? null)}</h2>
               </div>
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] bg-emerald-300/10 text-emerald-300"><Scale className="h-7 w-7" /></span>
+            </div>
+
+            <div className="relative mt-5 grid grid-cols-3 gap-2">
+              <div className="gc-glass-stat"><span>{t("آخر تغيير", "Last change")}</span><strong className={currentDelta && currentDelta > 0 ? "text-emerald-300" : currentDelta && currentDelta < 0 ? "text-sky-300" : ""}>{currentDelta === null ? "—" : `${currentDelta > 0 ? "+" : ""}${currentDelta} ${t("كجم", "kg")}`}</strong></div>
+              <div className="gc-glass-stat"><span>{t("من البداية", "From start")}</span><strong>{totalDelta === null ? "—" : `${totalDelta > 0 ? "+" : ""}${totalDelta} ${t("كجم", "kg")}`}</strong></div>
+              <div className="gc-glass-stat"><span>{t("المستهدف", "Target")}</span><strong>{weightText(snapshot?.goal?.targetWeightKg ?? null)}</strong></div>
+            </div>
+
+            {targetProgress !== null ? (
+              <div className="relative mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs font-bold"><span>{t("المسافة للهدف", "Progress to goal")}</span><span>{targetProgress}%</span></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]"><div className="h-full rounded-full bg-emerald-300 transition-all" style={{ width: `${targetProgress}%` }} /></div>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="gc-card p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="gc-eyebrow">{t("قياس جديد", "New entry")}</p><h3 className="mt-1 text-lg font-black">{t("الوزن", "Weight")}</h3></div>
+              <Gauge className="h-5 w-5 text-emerald-300" />
+            </div>
+
+            <div className="mt-4 rounded-[22px] border border-white/[0.07] bg-white/[0.025] p-3">
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => nudgeWeight(-0.1)} className="gc-weight-nudge" aria-label={t("نقص 0.1 كجم", "Decrease 0.1 kg")}><Minus className="h-5 w-5" /></button>
+                <label className="min-w-0 flex-1 text-center">
+                  <span className="sr-only">{t("الوزن الحالي", "Current weight")}</span>
+                  <div className="flex items-end justify-center gap-1">
+                    <input inputMode="decimal" type="number" step="0.1" min="20" max="500" value={weight} onChange={(event) => setWeight(event.target.value)} className="gc-weight-input" placeholder="70.0" />
+                    <span className="pb-2 text-sm font-bold text-neutral-500">{t("كجم", "kg")}</span>
+                  </div>
+                </label>
+                <button type="button" onClick={() => nudgeWeight(0.1)} className="gc-weight-nudge" aria-label={t("زود 0.1 كجم", "Increase 0.1 kg")}><Plus className="h-5 w-5" /></button>
+              </div>
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                {[-0.5, -0.2, 0.2, 0.5].map((delta) => <button key={delta} type="button" onClick={() => nudgeWeight(delta)} className="gc-quick-chip">{delta > 0 ? "+" : ""}{delta}</button>)}
+              </div>
+            </div>
+
+            <label className="mt-3 block text-xs font-bold text-neutral-500">{t("تاريخ القراءة", "Date")}
+              <input type="date" value={measurementDate} max={getTodayISODate()} onChange={(event) => setMeasurementDate(event.target.value as ISODateOnlyString)} className="gc-input mt-1" />
             </label>
-            <button type="button" onClick={() => nudgeWeight(0.1)} className="gc-weight-nudge" aria-label="زود 0.1 كجم"><Plus className="h-5 w-5" /></button>
-          </div>
-          <div className="mt-2 grid grid-cols-4 gap-1.5">
-            {[-0.5, -0.2, 0.2, 0.5].map((delta) => <button key={delta} type="button" onClick={() => nudgeWeight(delta)} className="gc-quick-chip">{delta > 0 ? "+" : ""}{delta}</button>)}
-          </div>
-        </div>
+            {selectedDateMeasurement ? (
+              <p className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-neutral-500">
+                {t("مسجّل في اليوم ده:", "Logged on this date:")}{" "}
+                <strong className="text-neutral-200">{weightText(selectedDateMeasurement.weightKg)}</strong>
+                {selectedDateMeasurement.bodyFatPercentage !== null ? ` · ${selectedDateMeasurement.bodyFatPercentage}% ${t("دهون", "BF")}` : ""}
+              </p>
+            ) : null}
 
-        <label className="mt-3 block text-xs font-bold text-neutral-500">تاريخ القراءة
-          <input type="date" value={measurementDate} max={getTodayISODate()} onChange={(event) => setMeasurementDate(event.target.value as ISODateOnlyString)} className="gc-input mt-1" />
-        </label>
-        {selectedDateMeasurement ? (
-          <p className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-neutral-500">مسجّل في اليوم ده: <strong className="text-neutral-200">{formatWeight(selectedDateMeasurement.weightKg)}</strong>{selectedDateMeasurement.bodyFatPercentage !== null ? ` · ${selectedDateMeasurement.bodyFatPercentage}% دهون` : ""}</p>
-        ) : null}
+            <details className="mt-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3">
+              <summary className="flex items-center justify-between gap-3 text-sm font-bold"><span>{t("تفاصيل اختيارية", "Optional details")}</span><ChevronDown className="h-4 w-4 text-neutral-500" /></summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label><span className="mb-1 block text-xs font-bold text-neutral-500">{t("دهون الجسم %", "Body fat %")}</span><input type="number" inputMode="decimal" value={bodyFat} onChange={(event) => setBodyFat(event.target.value)} className="gc-input" placeholder={t("اختياري", "Optional")} /></label>
+                <label><span className="mb-1 block text-xs font-bold text-neutral-500">{t("ملاحظة", "Note")}</span><input value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} className="gc-input" placeholder={t("مثلاً: صباحًا قبل الفطار", "e.g. Morning before breakfast")} /></label>
+              </div>
+            </details>
 
-        <details className="mt-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3">
-          <summary className="flex items-center justify-between gap-3 text-sm font-bold"><span>تفاصيل اختيارية</span><ChevronDown className="h-4 w-4 text-neutral-500" /></summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label><span className="mb-1 block text-xs font-bold text-neutral-500">دهون الجسم %</span><input type="number" inputMode="decimal" value={bodyFat} onChange={(event) => setBodyFat(event.target.value)} className="gc-input" placeholder="اختياري" /></label>
-            <label><span className="mb-1 block text-xs font-bold text-neutral-500">ملاحظة</span><input value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} className="gc-input" placeholder="مثلاً: صباحًا قبل الفطار" /></label>
-          </div>
-        </details>
+            <button type="button" disabled={busy} onClick={() => void logWeight()} className="gc-primary-button mt-4 w-full disabled:opacity-50"><Check className="h-5 w-5" /> {busy ? t("بنسجّل…", "Saving…") : t("سجّل القراءة", "Save weigh-in")}</button>
+          </section>
 
-        <button type="button" disabled={busy} onClick={() => void logWeight()} className="gc-primary-button mt-4 w-full disabled:opacity-50"><Check className="h-5 w-5" /> {busy ? "بنسجّل…" : "سجّل القراءة"}</button>
-      </section>
+          <section className="gc-card p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3"><div><p className="gc-eyebrow">{t("الاتجاه", "Trend")}</p><h3 className="mt-1 text-lg font-black">{t("تغير الوزن", "Weight trend")}</h3></div>{totalDelta !== null && totalDelta !== 0 ? (totalDelta > 0 ? <TrendingUp className="h-5 w-5 text-emerald-300" /> : <TrendingDown className="h-5 w-5 text-sky-300" />) : <Sparkles className="h-5 w-5 text-emerald-300" />}</div>
+            <div className="mt-4"><WeightSparkline snapshot={snapshot} /></div>
+          </section>
 
-      <section className="gc-card p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3"><div><p className="gc-eyebrow">الاتجاه</p><h3 className="mt-1 text-lg font-black">تغير الوزن</h3></div>{totalDelta !== null && totalDelta !== 0 ? (totalDelta > 0 ? <TrendingUp className="h-5 w-5 text-emerald-300" /> : <TrendingDown className="h-5 w-5 text-sky-300" />) : <Sparkles className="h-5 w-5 text-emerald-300" />}</div>
-        <div className="mt-4"><WeightSparkline snapshot={snapshot} /></div>
-      </section>
+          <section className="gc-card p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-300/10 text-emerald-300"><Target className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">{snapshot.goal?.goalType === "gain_weight" ? t("Gain Mode شغال", "Gain Mode active") : t("الهدف", "Goal")}</p>
+                <p className="mt-0.5 text-xs text-neutral-500">{snapshot.goal?.goalType === "gain_weight" ? t("زيادة الوزن", "Lean gain") : t("مفيش Goal Mode متفعل", "No goal mode enabled")}</p>
+              </div>
+            </div>
 
-      <section className="gc-card p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-300/10 text-emerald-300"><Target className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold">{snapshot.goal?.goalType === "gain_weight" ? "Gain Mode شغال" : "الهدف"}</p>
-            <p className="mt-0.5 text-xs text-neutral-500">{snapshot.goal?.goalType === "gain_weight" ? "زيادة الوزن" : "مفيش Goal Mode متفعل"}</p>
-          </div>
-        </div>
+            {snapshot.goal?.goalType === "gain_weight" ? (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="gc-glass-stat"><span>{t("الطول", "Height")}</span><strong>{snapshot.goal.heightCm ? `${snapshot.goal.heightCm} ${t("سم", "cm")}` : "—"}</strong></div>
+                <div className="gc-glass-stat"><span>{t("هدف الوزن", "Target weight")}</span><strong>{weightText(snapshot.goal.targetWeightKg)}</strong></div>
+              </div>
+            ) : null}
 
-        {snapshot.goal?.goalType === "gain_weight" ? (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="gc-glass-stat"><span>الطول</span><strong>{snapshot.goal.heightCm ? `${snapshot.goal.heightCm} سم` : "—"}</strong></div>
-            <div className="gc-glass-stat"><span>هدف الوزن</span><strong>{formatWeight(snapshot.goal.targetWeightKg)}</strong></div>
-          </div>
-        ) : null}
+            <div className="mt-4">
+              <span className="mb-2 block text-xs font-bold text-neutral-500">{t("فكّرني أوزن كل", "Remind me to weigh in every")}</span>
+              <div className="grid grid-cols-4 gap-2">
+                {[3, 7, 14, 30].map((days) => (
+                  <button key={days} type="button" onClick={() => setIntervalDays(String(days))} className={`gc-choice-button ${intervalDays === String(days) ? "gc-choice-button-active" : ""}`}>
+                    {days === 7 ? t("أسبوع", "1w") : days === 14 ? t("أسبوعين", "2w") : days === 30 ? t("شهر", "1m") : t("3 أيام", "3d")}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <div className="mt-4">
-          <span className="mb-2 block text-xs font-bold text-neutral-500">فكّرني أوزن كل</span>
-          <div className="grid grid-cols-4 gap-2">
-            {[3, 7, 14, 30].map((days) => (
-              <button key={days} type="button" onClick={() => setIntervalDays(String(days))} className={`gc-choice-button ${intervalDays === String(days) ? "gc-choice-button-active" : ""}`}>
-                {days === 7 ? "أسبوع" : days === 14 ? "أسبوعين" : days === 30 ? "شهر" : "3 أيام"}
-              </button>
-            ))}
-          </div>
-        </div>
+            <div className="mt-4 grid gap-2 min-[390px]:grid-cols-2">
+              <button type="button" disabled={busy} onClick={() => void saveTrackingCadence()} className="gc-secondary-button w-full"><Save className="h-4 w-4" /> {t("احفظ التذكير", "Save cadence")}</button>
+              <Link href="/progress/gain" className="gc-secondary-button w-full"><Sparkles className="h-4 w-4 text-emerald-300" /> {snapshot.goal?.goalType === "gain_weight" ? t("إعداد Gain Mode", "Gain Mode") : t("فعّل Gain Mode", "Enable Gain Mode")} <ArrowUpLeft className="h-4 w-4 ltr:rotate-90" /></Link>
+            </div>
+          </section>
 
-        <div className="mt-4 grid gap-2 min-[390px]:grid-cols-2">
-          <button type="button" disabled={busy} onClick={() => void saveTrackingCadence()} className="gc-secondary-button w-full"><Save className="h-4 w-4" /> احفظ التذكير</button>
-          <Link href="/progress/gain" className="gc-secondary-button w-full"><Sparkles className="h-4 w-4 text-emerald-300" /> {snapshot.goal?.goalType === "gain_weight" ? "إعداد Gain Mode" : "فعّل Gain Mode"} <ArrowUpLeft className="h-4 w-4" /></Link>
-        </div>
-      </section>
-
-      <section className="gc-card p-4 sm:p-5">
-        <div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-300/10 text-amber-300"><CalendarClock className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="font-bold">القياس الجاي</p><p className="mt-1 text-sm text-neutral-500">{dueInDays === null ? "حدد فترة المتابعة" : dueInDays <= 0 ? "النهارده" : `بعد ${dueInDays} يوم`}</p></div></div>
-        <button type="button" onClick={() => void enableNotifications()} className="gc-secondary-button mt-4 w-full"><BellRing className="h-4 w-4" /> فعّل تذكير المتابعة</button>
-      </section>
+          <section className="gc-card p-4 sm:p-5">
+            <div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-300/10 text-amber-300"><CalendarClock className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="font-bold">{t("القياس الجاي", "Next weigh-in")}</p><p className="mt-1 text-sm text-neutral-500">{dueInDays === null ? t("حدد فترة المتابعة", "Set a weigh-in cadence") : dueInDays <= 0 ? t("النهارده", "Today") : t(`بعد ${dueInDays} يوم`, `In ${dueInDays} days`)}</p></div></div>
+            <button type="button" onClick={() => void enableNotifications()} className="gc-secondary-button mt-4 w-full"><BellRing className="h-4 w-4" /> {t("فعّل تذكير المتابعة", "Enable reminder")}</button>
+          </section>
         </>
       )}
     </div>

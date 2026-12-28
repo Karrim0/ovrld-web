@@ -7,7 +7,7 @@ export default async function GainHistoryPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="سجل الرحلة" showBackButton />
+      <DashboardHeader title="سجل Gain Mode" titleEn="Gain Mode history" showBackButton />
       <PageContainer><GainHistoryClient userId={user.id} /></PageContainer>
     </>
   );

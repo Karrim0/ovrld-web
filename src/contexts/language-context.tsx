@@ -6,133 +6,78 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   applyDocumentLanguage,
-  localizeDom,
-  localizeRuntimeText,
   readStoredLanguage,
   type AppLanguage,
 } from "@/lib/localization/runtime";
 
 interface LanguageContextValue {
   language: AppLanguage;
+  ar: boolean;
   direction: "rtl" | "ltr";
   setLanguage: (language: AppLanguage) => void;
   toggleLanguage: () => void;
-  t: (value: string) => string;
+  t: (arText: string, enText: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-type LocalizationRuntimeProfile = {
-  callbacks: number;
-  records: number;
-  lastDurationMs: number;
-  maxDurationMs: number;
-};
-
-type ProfiledWindow = Window & {
-  __OVRLD_LOCALIZATION_PROFILE__?: LocalizationRuntimeProfile;
-};
-
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<AppLanguage>("ar");
-  const languageRef = useRef<AppLanguage>("ar");
+export function LanguageProvider({
+  children,
+  initialLanguage = "ar",
+}: {
+  children: ReactNode;
+  initialLanguage?: AppLanguage;
+}) {
+  const router = useRouter();
+  const [language, setLanguageState] = useState<AppLanguage>(initialLanguage);
 
   useEffect(() => {
     const stored = readStoredLanguage();
-    languageRef.current = stored;
-    if (stored !== "ar") queueMicrotask(() => setLanguageState(stored));
+    if (stored !== initialLanguage) {
+      applyDocumentLanguage(stored);
+      queueMicrotask(() => {
+        setLanguageState(stored);
+        router.refresh();
+      });
+      return;
+    }
+    applyDocumentLanguage(initialLanguage);
+    // Only reconcile cookie/storage once on initial mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    languageRef.current = language;
-    applyDocumentLanguage(language);
-    localizeDom(document.documentElement, language);
-
-    const observer = new MutationObserver((records) => {
-      const shouldProfile = process.env.NODE_ENV === "development";
-      const startedAt = shouldProfile ? performance.now() : 0;
-      for (const record of records) {
-        if (record.type === "characterData") {
-          localizeDom(record.target, languageRef.current);
-          continue;
-        }
-        if (record.type === "attributes") {
-          localizeDom(record.target, languageRef.current);
-          continue;
-        }
-        for (const node of record.addedNodes) localizeDom(node, languageRef.current);
-      }
-
-      // Instrument the current runtime approach before changing it. In dev,
-      // inspect window.__OVRLD_LOCALIZATION_PROFILE__ during Gym Mode to see
-      // whether mutation-driven localization is actually a hot path.
-      if (shouldProfile) {
-        const profiledWindow = window as ProfiledWindow;
-        const durationMs = performance.now() - startedAt;
-        const previous = profiledWindow.__OVRLD_LOCALIZATION_PROFILE__ ?? { callbacks: 0, records: 0, lastDurationMs: 0, maxDurationMs: 0 };
-        profiledWindow.__OVRLD_LOCALIZATION_PROFILE__ = {
-          callbacks: previous.callbacks + 1,
-          records: previous.records + records.length,
-          lastDurationMs: durationMs,
-          maxDurationMs: Math.max(previous.maxDurationMs, durationMs),
-        };
-      }
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["aria-label", "title", "placeholder", "alt", "value"],
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
-
-    const nativeConfirm = window.confirm.bind(window);
-    const nativeAlert = window.alert.bind(window);
-    const nativePrompt = window.prompt.bind(window);
-
-    window.confirm = (message?: string) => nativeConfirm(localizeRuntimeText(String(message ?? ""), languageRef.current));
-    window.alert = (message?: unknown) => nativeAlert(localizeRuntimeText(String(message ?? ""), languageRef.current));
-    window.prompt = (message?: string, defaultValue?: string) => nativePrompt(
-      localizeRuntimeText(String(message ?? ""), languageRef.current),
-      defaultValue,
-    );
-
-    requestAnimationFrame(() => {
-      document.documentElement.removeAttribute("data-gc-i18n-pending");
-      document.documentElement.dataset.gcI18nReady = "true";
-    });
-
-    return () => {
-      observer.disconnect();
-      window.confirm = nativeConfirm;
-      window.alert = nativeAlert;
-      window.prompt = nativePrompt;
-    };
-  }, [language]);
 
   const setLanguage = useCallback((nextLanguage: AppLanguage) => {
-    languageRef.current = nextLanguage;
+    applyDocumentLanguage(nextLanguage);
     setLanguageState(nextLanguage);
-  }, []);
+    router.refresh();
+  }, [router]);
 
   const toggleLanguage = useCallback(() => {
-    setLanguage(languageRef.current === "ar" ? "en" : "ar");
-  }, [setLanguage]);
+    setLanguage(language === "ar" ? "en" : "ar");
+  }, [language, setLanguage]);
 
-  const value = useMemo<LanguageContextValue>(() => ({
-    language,
-    direction: language === "ar" ? "rtl" : "ltr",
-    setLanguage,
-    toggleLanguage,
-    t: (text) => localizeRuntimeText(text, language),
-  }), [language, setLanguage, toggleLanguage]);
+  const t = useCallback(
+    (arText: string, enText: string) => (language === "ar" ? arText : enText),
+    [language],
+  );
+
+  const value = useMemo<LanguageContextValue>(
+    () => ({
+      language,
+      ar: language === "ar",
+      direction: language === "ar" ? "rtl" : "ltr",
+      setLanguage,
+      toggleLanguage,
+      t,
+    }),
+    [language, setLanguage, toggleLanguage, t],
+  );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

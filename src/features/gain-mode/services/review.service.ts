@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { addDaysToDate, enumerateDateRange, getTodayISODate, getWeekdayFromDate, parseISODateOnly, toISODateOnly } from "@/lib/dates";
+import type { AppLanguage } from "@/lib/localization";
 import { fetchPersonalSplit } from "@/features/splits/services/split.service";
 import { fetchPlanAudit } from "@/features/splits/services/plan-audit.service";
 import { fetchProgressIntelligence } from "@/features/progress/services/progress-intelligence.service";
@@ -163,15 +164,19 @@ function buildDecision(input: {
   weightSpanDays: number;
   periodStart: ISODateOnlyString;
   periodEnd: ISODateOnlyString;
+  language?: AppLanguage;
 }): GainAdaptiveDecision {
-  const { calorieTargetKcal, currentWeightKg, weeklyWeightChangeKg, nutrition, trainingAdherence, workoutsScheduled, plan, lastAdjustment } = input;
+  const { calorieTargetKcal, currentWeightKg, weeklyWeightChangeKg, nutrition, trainingAdherence, workoutsScheduled, plan, lastAdjustment, language = "ar" } = input;
+  const ar = language === "ar";
   const observationDaysRemaining = lastAdjustment ? Math.max(0, 14 - daysSince(lastAdjustment.createdAt)) : 0;
 
   if (observationDaysRemaining > 0) {
     return {
       state: "observe",
-      title: "لسه بنراقب آخر تعديل",
-      detail: `فاضل ${observationDaysRemaining} يوم قبل ما نحكم على تعديل السعرات الأخير.`,
+      title: ar ? "لسه بنراقب آخر تعديل" : "Observing last adjustment",
+      detail: ar
+        ? `فاضل ${observationDaysRemaining} يوم قبل ما نحكم على تعديل السعرات الأخير.`
+        : `${observationDaysRemaining} day${observationDaysRemaining === 1 ? "" : "s"} left before judging the last calorie adjustment.`,
       reasonCode: "cooldown",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -183,8 +188,10 @@ function buildDecision(input: {
   if (!calorieTargetKcal || !currentWeightKg || input.weightReadingCount < 3 || input.weightSpanDays < 14 || weeklyWeightChangeKg === null) {
     return {
       state: "collect",
-      title: "محتاجين داتا أكتر",
-      detail: "كمّل الوزن والتسجيل حوالي أسبوعين قبل أي تعديل في السعرات.",
+      title: ar ? "محتاجين داتا أكتر" : "Need more data",
+      detail: ar
+        ? "كمّل الوزن والتسجيل حوالي أسبوعين قبل أي تعديل في السعرات."
+        : "Keep logging weight and food for about two weeks before adjusting calories.",
       reasonCode: "weight_data",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -196,8 +203,10 @@ function buildDecision(input: {
   if (plan.trainingDays === 0 || plan.exerciseSlots === 0) {
     return {
       state: "hold",
-      title: "ظبّط جدول التمرين الأول",
-      detail: "Gain Mode محتاج جدول فعلي عشان يربط زيادة الوزن بالقوة والالتزام، مش بالأكل والميزان بس.",
+      title: ar ? "ظبّط جدول التمرين الأول" : "Set up your workout plan first",
+      detail: ar
+        ? "Gain Mode محتاج جدول فعلي عشان يربط زيادة الوزن بالقوة والالتزام، مش بالأكل والميزان بس."
+        : "Gain Mode needs an active split to link weight gain with strength and adherence, not just food and scale weight.",
       reasonCode: "training_plan_missing",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -209,8 +218,10 @@ function buildDecision(input: {
   if (nutrition.daysLogged < 5) {
     return {
       state: "collect",
-      title: "ثبّت تسجيل الأكل",
-      detail: `مسجل ${nutrition.daysLogged} من 7 أيام. محتاجين 5 أيام على الأقل عشان القرار يبقى له معنى.`,
+      title: ar ? "ثبّت تسجيل الأكل" : "Log food more consistently",
+      detail: ar
+        ? `مسجل ${nutrition.daysLogged} من 7 أيام. محتاجين 5 أيام على الأقل عشان القرار يبقى له معنى.`
+        : `${nutrition.daysLogged} of 7 days logged. We need at least 5 days for a reliable decision.`,
       reasonCode: "nutrition_logging",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -222,8 +233,10 @@ function buildDecision(input: {
   if (workoutsScheduled > 0 && trainingAdherence !== null && trainingAdherence < 0.67) {
     return {
       state: "hold",
-      title: "ثبّت التمرين الأول",
-      detail: "التمرين الأسبوعي لسه مش ثابت كفاية. خلّيه منتظم قبل تعديل الخطة الغذائية.",
+      title: ar ? "ثبّت التمرين الأول" : "Stabilize workouts first",
+      detail: ar
+        ? "التمرين الأسبوعي لسه مش ثابت كفاية. خلّيه منتظم قبل تعديل الخطة الغذائية."
+        : "Weekly training isn't consistent enough yet. Stabilize it before changing nutrition targets.",
       reasonCode: "training_consistency",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -235,8 +248,10 @@ function buildDecision(input: {
   if (nutrition.averageCalorieTargetRatio !== null && nutrition.averageCalorieTargetRatio < 0.9) {
     return {
       state: "hold",
-      title: "وصّل للهدف الحالي الأول",
-      detail: "متوسط أكلك أقل من هدف السعرات الحالي؛ زيادة الهدف دلوقتي مش هتحل المشكلة.",
+      title: ar ? "وصّل للهدف الحالي الأول" : "Hit current target first",
+      detail: ar
+        ? "متوسط أكلك أقل من هدف السعرات الحالي؛ زيادة الهدف دلوقتي مش هتحل المشكلة."
+        : "Average intake is below your current target; raising it right now won't solve the gap.",
       reasonCode: "current_target_not_met",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -249,8 +264,10 @@ function buildDecision(input: {
   if (weeklyRatePercent > 0.75) {
     return {
       state: "hold",
-      title: "الوزن بيتحرك بسرعة",
-      detail: "ثبّت السعرات دلوقتي وراجع اتجاه الوزن والقياسات بدل ما نزود أكتر.",
+      title: ar ? "الوزن بيتحرك بسرعة" : "Gaining fast — hold steady",
+      detail: ar
+        ? "ثبّت السعرات دلوقتي وراجع اتجاه الوزن والقياسات بدل ما نزود أكتر."
+        : "Hold calories steady and monitor weight and measurements before adding more.",
       reasonCode: "fast_gain",
       suggestedCalorieTargetKcal: null,
       calorieDeltaKcal: null,
@@ -263,8 +280,10 @@ function buildDecision(input: {
     const nextTarget = Math.min(6000, calorieTargetKcal + 100);
     return {
       state: "suggest",
-      title: "اقتراح: +100 kcal",
-      detail: "الوزن شبه ثابت رغم إن التسجيل قريب من الهدف. تعديل صغير أحسن من قفزة كبيرة.",
+      title: ar ? "اقتراح: +100 kcal" : "Suggestion: +100 kcal",
+      detail: ar
+        ? "الوزن شبه ثابت رغم إن التسجيل قريب من الهدف. تعديل صغير أحسن من قفزة كبيرة."
+        : "Weight is nearly flat despite hitting your target. A small bump is better than a big jump.",
       reasonCode: "flat_with_adherence",
       suggestedCalorieTargetKcal: nextTarget,
       calorieDeltaKcal: nextTarget - calorieTargetKcal,
@@ -275,8 +294,10 @@ function buildDecision(input: {
 
   return {
     state: "on_track",
-    title: "كمّل بنفس الخطة",
-    detail: "الوزن بيتحرك والتسجيل كفاية للحكم. مفيش داعي نغيّر السعرات دلوقتي.",
+    title: ar ? "كمّل بنفس الخطة" : "Stay on current plan",
+    detail: ar
+      ? "الوزن بيتحرك والتسجيل كفاية للحكم. مفيش داعي نغيّر السعرات دلوقتي."
+      : "Weight is trending well and logging is solid. No need to change calories right now.",
     reasonCode: "on_track",
     suggestedCalorieTargetKcal: null,
     calorieDeltaKcal: null,
@@ -315,7 +336,10 @@ export async function applyGainCalorieAdjustment(
   return Number(data);
 }
 
-export async function fetchGainReviewSnapshot(userId: UUID): Promise<GainReviewSnapshot | null> {
+export async function fetchGainReviewSnapshot(
+  userId: UUID,
+  language: AppLanguage = "ar",
+): Promise<GainReviewSnapshot | null> {
   const profile = await fetchGainModeProfile(userId);
   if (!profile || profile.status !== "active") return null;
 
@@ -359,7 +383,7 @@ export async function fetchGainReviewSnapshot(userId: UUID): Promise<GainReviewS
   const validWeights = body.measurements.filter((item) => Number.isFinite(item.weightKg));
   const weightSpanDays = measurementSpanDays(validWeights);
   const lastAdjustment = adjustments[0] ?? null;
-  const planCompatibility = buildGainPlanCompatibility(profile.physiqueFocus, plan);
+  const planCompatibility = buildGainPlanCompatibility(profile.physiqueFocus, plan, language);
   const decision = buildDecision({
     calorieTargetKcal,
     currentWeightKg,
@@ -373,6 +397,7 @@ export async function fetchGainReviewSnapshot(userId: UUID): Promise<GainReviewS
     weightSpanDays,
     periodStart: weekStartISO,
     periodEnd: weekEndISO,
+    language,
   });
 
   const monthlyWeights = [...body.measurements]

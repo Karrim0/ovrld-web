@@ -42,7 +42,7 @@ function deltaText(value: number | null, language: "ar" | "en") {
 }
 
 export function GainModeHubClient({ userId }: { userId: UUID }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const ar = language === "ar";
   const [snapshot, setSnapshot] = useState<GainModeSnapshot | null | undefined>(undefined);
   const [showOptions, setShowOptions] = useState(false);
@@ -50,18 +50,18 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
 
   useEffect(() => {
     let active = true;
-    void fetchGainModeSnapshot(userId)
+    void fetchGainModeSnapshot(userId, language)
       .then((next) => { if (active) setSnapshot(next); })
       .catch(() => { if (active) setSnapshot(null); });
     return () => { active = false; };
-  }, [userId]);
+  }, [language, userId]);
 
   const body = snapshot?.body;
   const latest = body?.latest ?? null;
   const start = body?.start ?? null;
   const target = body?.goal?.targetWeightKg ?? null;
   const totalDelta = latest && start ? latest.weightKg - start.weightKg : null;
-  const nutritionStatus = useMemo(() => snapshot ? getDailyNutritionStatus(snapshot) : "", [snapshot]);
+  const nutritionStatus = useMemo(() => snapshot ? getDailyNutritionStatus(snapshot, language) : "", [language, snapshot]);
 
   if (snapshot === undefined) return <div className="mt-4 h-48 animate-pulse rounded-[18px] border border-[var(--border)] bg-[var(--surface-elevated)]" />;
   if (!snapshot) return <GainModeActivationClient userId={userId} />;
@@ -72,7 +72,7 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
       icon: Utensils,
       title: ar ? "التغذية" : "Nutrition",
       value: `${snapshot.todayNutrition.caloriesKcal.toLocaleString("en-US")} / ${snapshot.todayNutrition.calorieTargetKcal?.toLocaleString("en-US") ?? "—"} kcal`,
-      note: t(nutritionStatus),
+      note: nutritionStatus,
       tone: "amber",
     },
     {

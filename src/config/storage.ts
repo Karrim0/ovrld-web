@@ -30,6 +30,8 @@ export const STORAGE_KEYS = {
   legacyRestSound: `${LEGACY_STORAGE_PREFIX}rest-sound`,
   syncQueueChangedEvent: `${CURRENT_STORAGE_PREFIX}sync-queue-changed`,
   legacySyncQueueChangedEvent: `${LEGACY_STORAGE_PREFIX}sync-queue-changed`,
+  splitScheduleMode: `${CURRENT_STORAGE_PREFIX}split-schedule-mode`,
+  splitModeChangedEvent: `${CURRENT_STORAGE_PREFIX}split-mode-changed`,
 } as const;
 
 export const LANGUAGE_COOKIE_KEY = "ovrld_language";

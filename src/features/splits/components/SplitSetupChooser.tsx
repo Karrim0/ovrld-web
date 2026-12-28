@@ -1,6 +1,6 @@
 "use client";
 
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { useLanguage } from "@/contexts/language-context";
 import { useState } from "react";
 import {
@@ -53,8 +53,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
       await onChanged();
       setStarterOpen(false);
     } catch (caught) {
-      const arabic = getArabicErrorMessage(caught, "معرفناش نعمل الجدول.");
-      setError(ar ? arabic : "We could not apply this plan. Please try again.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نعمل الجدول.", "We could not apply this plan. Please try again."));
     } finally {
       setBusyKey(null);
     }

@@ -1,6 +1,7 @@
 import { fetchBodyProgress } from "@/features/body-progress/services/body-progress.service";
 import { fetchWorkoutHistory } from "@/features/workouts/services/workout-session.service";
 import type { BodyProgressSnapshot } from "@/features/body-progress/types";
+import type { AppLanguage } from "@/lib/localization/runtime";
 import type { MuscleGroup, UUID, WorkoutSet } from "@/types";
 
 export type ExerciseMomentumStatus = "new" | "improving" | "steady" | "plateau" | "slipping";
@@ -104,14 +105,17 @@ function classifyMomentum(metrics: SessionMetric[]): Pick<ExerciseMomentum, "sta
   };
 }
 
-function buildBodyInsight(body: BodyProgressSnapshot | null): ProgressIntelligenceInsight | null {
+function buildBodyInsight(body: BodyProgressSnapshot | null, language: AppLanguage): ProgressIntelligenceInsight | null {
+  const ar = language === "ar";
   if (!body?.goal) return null;
   if (!body.latest) {
     return {
       id: "body-first-checkin",
       tone: "neutral",
-      title: "اقفل حلقة المتابعة",
-      detail: "هدف الجسم متسجل، لكن لسه محتاج أول وزن عشان OVRLD يربط التمرين بالنتيجة على الميزان.",
+      title: ar ? "اقفل حلقة المتابعة" : "Close the feedback loop",
+      detail: ar
+        ? "هدف الجسم متسجل، لكن لسه محتاج أول وزن عشان OVRLD يربط التمرين بالنتيجة على الميزان."
+        : "Your body goal is set; log a starting weight so OVRLD can link training with scale trends.",
     };
   }
   if (!body.start || body.start.id === body.latest.id) return null;
@@ -122,41 +126,61 @@ function buildBodyInsight(body: BodyProgressSnapshot | null): ProgressIntelligen
     return {
       id: "body-gain-trend",
       tone: change > 0 ? "positive" : "watch",
-      title: change > 0 ? `الوزن طالع ${abs} كجم` : "الوزن لسه مش طالع",
-      detail: "التمرين جزء من الصورة. OVRLD هيكمل يقارن اتجاه الميزان بأدائك بدل ما يحكم من حصة واحدة.",
+      title: ar
+        ? (change > 0 ? `الوزن طالع ${abs} كجم` : "الوزن لسه مش طالع")
+        : (change > 0 ? `Weight up ${abs} kg` : "Weight hasn't moved up yet"),
+      detail: ar
+        ? "التمرين جزء من الصورة. OVRLD هيكمل يقارن اتجاه الميزان بأدائك بدل ما يحكم من حصة واحدة."
+        : "Training is one piece of the picture—OVRLD watches the multi-week trend.",
     };
   }
   if (body.goal.goalType === "lose_weight") {
     return {
       id: "body-loss-trend",
       tone: change < 0 ? "positive" : "watch",
-      title: change < 0 ? `الوزن نازل ${abs} كجم` : "الوزن لسه مش نازل",
-      detail: "المهم اتجاه عدة قياسات مع الحفاظ على الأداء، مش رقم يوم واحد.",
+      title: ar
+        ? (change < 0 ? `الوزن نازل ${abs} كجم` : "الوزن لسه مش نازل")
+        : (change < 0 ? `Weight down ${abs} kg` : "Weight hasn't dropped yet"),
+      detail: ar
+        ? "المهم اتجاه عدة قياسات مع الحفاظ على الأداء، مش رقم يوم واحد."
+        : "Focus on the trend across weigh-ins while keeping strength steady.",
     };
   }
   if (body.goal.goalType === "maintain_weight") {
     return {
       id: "body-maintain-trend",
       tone: Math.abs(change) <= 1 ? "positive" : "neutral",
-      title: Math.abs(change) <= 1 ? "الوزن قريب من نقطة البداية" : `الوزن اتحرك ${abs} كجم`,
-      detail: "بنشوف الاتجاه مع أداء الجيم عشان تعرف هل العملية ماشية زي ما إنت عايز.",
+      title: ar
+        ? (Math.abs(change) <= 1 ? "الوزن قريب من نقطة البداية" : `الوزن اتحرك ${abs} كجم`)
+        : (Math.abs(change) <= 1 ? "Weight holding steady" : `Weight shifted ${abs} kg`),
+      detail: ar
+        ? "بنشوف الاتجاه مع أداء الجيم عشان تعرف هل العملية ماشية زي ما إنت عايز."
+        : "Comparing body weight trends alongside gym performance.",
     };
   }
   return null;
 }
 
-function buildInsights(exercises: ExerciseMomentum[], body: BodyProgressSnapshot | null): ProgressIntelligenceInsight[] {
+function buildInsights(
+  exercises: ExerciseMomentum[],
+  body: BodyProgressSnapshot | null,
+  language: AppLanguage,
+): ProgressIntelligenceInsight[] {
+  const ar = language === "ar";
   const insights: ProgressIntelligenceInsight[] = [];
   const bestImprover = exercises
     .filter((item) => item.status === "improving" && item.strengthDeltaPercent !== null)
     .sort((a, b) => (b.strengthDeltaPercent ?? 0) - (a.strengthDeltaPercent ?? 0))[0];
   if (bestImprover) {
+    const pct = Math.abs(bestImprover.strengthDeltaPercent ?? 0).toFixed(1);
     insights.push({
       id: `improving-${bestImprover.exerciseId}`,
       tone: "positive",
-      title: "بيتحرك لفوق",
+      title: ar ? "بيتحرك لفوق" : "Trending up",
       exerciseName: bestImprover.exerciseName,
-      detail: `مؤشر القوة التقديري أعلى بحوالي ${Math.abs(bestImprover.strengthDeltaPercent ?? 0).toFixed(1)}% مقارنة بالفترة اللي قبلها.`,
+      detail: ar
+        ? `مؤشر القوة التقديري أعلى بحوالي ${pct}% مقارنة بالفترة اللي قبلها.`
+        : `Estimated strength is up about ${pct}% vs. the previous window.`,
       exerciseId: bestImprover.exerciseId,
     });
   }
@@ -166,40 +190,50 @@ function buildInsights(exercises: ExerciseMomentum[], body: BodyProgressSnapshot
     insights.push({
       id: `plateau-${plateau.exerciseId}`,
       tone: "watch",
-      title: "ثابت بقاله كذا مرة",
+      title: ar ? "ثابت بقاله كذا مرة" : "Plateauing",
       exerciseName: plateau.exerciseName,
-      detail: "مش حكم إن الخطة وحشة؛ دي إشارة تبص على التنفيذ والعدات والراحة قبل ما تغيّر البرنامج كله.",
+      detail: ar
+        ? "مش حكم إن الخطة وحشة؛ دي إشارة تبص على التنفيذ والعدات والراحة قبل ما تغيّر البرنامج كله."
+        : "Not a bad sign—check execution, reps, and recovery before changing your whole program.",
       exerciseId: plateau.exerciseId,
     });
   }
 
   const slipping = exercises.find((item) => item.status === "slipping");
   if (slipping) {
+    const pct = Math.abs(slipping.strengthDeltaPercent ?? 0).toFixed(1);
     insights.push({
       id: `slipping-${slipping.exerciseId}`,
       tone: "watch",
-      title: "محتاج عين",
+      title: ar ? "محتاج عين" : "Needs attention",
       exerciseName: slipping.exerciseName,
-      detail: `المؤشر التقديري نازل حوالي ${Math.abs(slipping.strengthDeltaPercent ?? 0).toFixed(1)}%. راقب أكتر من تمرينة قبل أي قرار كبير.`,
+      detail: ar
+        ? `المؤشر التقديري نازل حوالي ${pct}%. راقب أكتر من تمرينة قبل أي قرار كبير.`
+        : `Estimated strength dipped about ${pct}%. Watch another session or two before adjusting.`,
       exerciseId: slipping.exerciseId,
     });
   }
 
-  const bodyInsight = buildBodyInsight(body);
+  const bodyInsight = buildBodyInsight(body, language);
   if (bodyInsight) insights.push(bodyInsight);
 
   if (insights.length === 0) {
     insights.push({
       id: "collect-more",
       tone: "neutral",
-      title: "كمّل تسجيل زي ما إنت",
-      detail: "كل ما تسجل الوزن والعدات بانتظام، OVRLD يقدر يفرّق بين تطور حقيقي وتقلب تمرينة واحدة.",
+      title: ar ? "كمّل تسجيل زي ما إنت" : "Keep logging consistently",
+      detail: ar
+        ? "كل ما تسجل الوزن والعدات بانتظام، OVRLD يقدر يفرّق بين تطور حقيقي وتقلب تمرينة واحدة."
+        : "Consistent logging lets OVRLD separate real progress from normal session noise.",
     });
   }
   return insights.slice(0, 4);
 }
 
-export async function fetchProgressIntelligence(userId: UUID): Promise<ProgressIntelligenceSummary> {
+export async function fetchProgressIntelligence(
+  userId: UUID,
+  language: AppLanguage = "ar",
+): Promise<ProgressIntelligenceSummary> {
   const [history, body] = await Promise.all([
     fetchWorkoutHistory(userId),
     fetchBodyProgress(userId).catch(() => null),
@@ -264,7 +298,7 @@ export async function fetchProgressIntelligence(userId: UUID): Promise<ProgressI
     newCount,
     latestWorkoutAt: orderedHistory.at(-1)?.completedAt ?? orderedHistory.at(-1)?.scheduledDate ?? null,
     exercises,
-    insights: buildInsights(exercises, body),
+    insights: buildInsights(exercises, body, language),
     body,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { STORAGE_KEYS, readCompatibleStorage } from "@/config/storage";
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage, muscleLabel, translateExerciseName, translateWorkoutLabel } from "@/lib/localization";
 import {
   useEffect,
   useMemo,
@@ -51,7 +51,6 @@ import {
 import type { SplitDayWithDetails } from "@/features/splits/types";
 import type { Exercise, WorkoutSet } from "@/types";
 import { formatDuration } from "@/lib/utils/format";
-import { muscleLabelAr, translateExerciseName, translateWorkoutLabel } from "@/lib/localization";
 import { useActiveWorkout } from "../hooks/use-active-workout";
 import { usePreviousPerformances } from "../hooks/use-previous-performance";
 import {
@@ -288,10 +287,10 @@ export function ActiveWorkoutClient() {
       .then((days) => {
         const source = days.find((day) => day.id === session.splitDayId) ?? null;
         setBasePlanDay(source);
-        if (source) setWorkoutTitle(t(translateWorkoutLabel(source.displayName)) || (ar ? "التمرين" : "Workout"));
+        if (source) setWorkoutTitle(translateWorkoutLabel(source.displayName, language) || (ar ? "التمرين" : "Workout"));
       })
       .catch(() => setBasePlanDay(null));
-  }, [ar, session?.splitDayId, session?.userId, t]);
+  }, [ar, language, session?.splitDayId, session?.userId, t]);
 
   useEffect(() => {
     const wakeLock = typeof navigator !== "undefined" ? (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock : undefined;
@@ -481,7 +480,7 @@ export function ActiveWorkoutClient() {
       await reload();
       setCurrentIndex(toIndex);
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نرتّب التمارين.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نرتّب التمارين.", "Could not reorder exercises."));
     } finally {
       setBusy(false);
       setDraggingExerciseId(null);
@@ -549,11 +548,11 @@ export function ActiveWorkoutClient() {
     const reps = parseOptionalNumber(selectedReps);
 
     if (Number.isNaN(weightKg) || (weightKg !== null && (weightKg < 0 || weightKg > 5000))) {
-      setError(t("اختار وزن صحيح."));
+      setError(ar ? "اختار وزن صحيح." : "Choose a valid weight.");
       return;
     }
     if (Number.isNaN(reps) || reps === null || !Number.isInteger(reps) || reps <= 0 || reps > 1000) {
-      setError(t("اختار عدد العدات اللي خلصتها."));
+      setError(ar ? "اختار عدد العدات اللي خلصتها." : "Choose the reps you completed.");
       return;
     }
 
@@ -597,7 +596,7 @@ export function ActiveWorkoutClient() {
         restTimer.reset();
         restTimer.close();
       }
-      setError(t(getArabicErrorMessage(caught, "معرفناش نسجّل السِت دي.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نسجّل السِت دي.", "Could not log this set."));
     } finally {
       setBusy(false);
     }
@@ -619,7 +618,7 @@ export function ActiveWorkoutClient() {
       setPhase("ready");
       feedback();
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نرجّع السِت.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نرجّع السِت.", "Could not undo this set."));
     } finally {
       setBusy(false);
     }
@@ -647,7 +646,7 @@ export function ActiveWorkoutClient() {
       await updateWorkoutSessionNotes(session.id, sessionNotes);
       router.push("/dashboard");
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نحفظ التمرينة قبل ما تخرج.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ التمرينة قبل ما تخرج.", "Could not save workout before leaving."));
     } finally {
       setBusy(false);
     }
@@ -684,7 +683,7 @@ export function ActiveWorkoutClient() {
       if (completedSetCount >= editTargetSets) setPhase("overview");
       setShowCurrentExerciseEditor(false);
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, ar ? "معرفناش نعدّل هدف التمرين." : "Could not update exercise targets.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نعدّل هدف التمرين.", "Could not update exercise targets."));
     } finally { setBusy(false); }
   }
 
@@ -712,7 +711,7 @@ export function ActiveWorkoutClient() {
       setShowWorkoutOptions(false);
       setPhase("overview");
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, ar ? "معرفناش نستبدل التمرين." : "Could not replace the exercise.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نستبدل التمرين.", "Could not replace the exercise."));
     } finally { setBusy(false); }
   }
 
@@ -724,7 +723,7 @@ export function ActiveWorkoutClient() {
       await addExerciseToWorkout(session.id, exercise.id, 2, !permanent || !isOnline);
       if (permanent && session.splitDayId) {
         if (!isOnline) {
-          setError(t("اتحفظ في التمرينة دي. وصّل النت عشان تضيفه لجدولك بشكل دائم."));
+          setError(ar ? "اتحفظ في التمرينة دي. وصّل النت عشان تضيفه لجدولك بشكل دائم." : "Saved to this workout. Go online to add it to your repeating plan.");
         } else {
           await addSplitExercise({
             splitDayId: session.splitDayId,
@@ -743,7 +742,7 @@ export function ActiveWorkoutClient() {
       setCurrentIndex(session.exercises.length);
       setPhase("ready");
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نضيف التمرين.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نضيف التمرين.", "Could not add exercise."));
     } finally {
       setBusy(false);
     }
@@ -757,8 +756,8 @@ export function ActiveWorkoutClient() {
     }
     const completedCount = currentExercise.sets.filter((set) => set.isCompleted).length;
     const prompt = completedCount > 0
-      ? (ar ? `تشيل السِتات المتبقية من ${t(translateExerciseName(currentExercise.exercise.name))}؟ السِتات الـ${completedCount} المكتملة هتفضل محفوظة.` : `Remove the remaining sets from ${t(translateExerciseName(currentExercise.exercise.name))}? The ${completedCount} completed sets will stay in history.`)
-      : (ar ? `تشيل ${t(translateExerciseName(currentExercise.exercise.name))} من التمرينة الحالية؟` : `Remove ${t(translateExerciseName(currentExercise.exercise.name))} from this workout?`);
+      ? (ar ? `تشيل السِتات المتبقية من ${translateExerciseName(currentExercise.exercise.name, "ar")}؟ السِتات الـ${completedCount} المكتملة هتفضل محفوظة.` : `Remove the remaining sets from ${translateExerciseName(currentExercise.exercise.name, "en")}? The ${completedCount} completed sets will stay in history.`)
+      : (ar ? `تشيل ${translateExerciseName(currentExercise.exercise.name, "ar")} من التمرينة الحالية؟` : `Remove ${translateExerciseName(currentExercise.exercise.name, "en")} from this workout?`);
     if (!window.confirm(prompt)) return;
     setBusy(true);
     setError(null);
@@ -776,7 +775,7 @@ export function ActiveWorkoutClient() {
       setShowWorkoutOptions(false);
       setPhase("overview");
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, ar ? "معرفناش نشيل التمرين." : "Could not remove the exercise.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نشيل التمرين.", "Could not remove the exercise."));
     } finally {
       setBusy(false);
     }
@@ -791,7 +790,7 @@ export function ActiveWorkoutClient() {
       await reload();
       feedback([8, 30, 8]);
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نعيد تشغيل مؤقت التمرينة.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نعيد تشغيل مؤقت التمرينة.", "Could not resume workout timer."));
     } finally {
       setResumingStale(false);
     }
@@ -802,7 +801,11 @@ export function ActiveWorkoutClient() {
     const incompleteSets = totals.totalSets - totals.completedSets;
     if (
       incompleteSets > 0 &&
-      !window.confirm(`${incompleteSets} سِتات لسه مخلصتش. تخلّص التمرينة برضه؟`)
+      !window.confirm(
+        ar
+          ? `${incompleteSets} سِتات لسه مخلصتش. تخلّص التمرينة برضه؟`
+          : `${incompleteSets} sets are still incomplete. Finish workout anyway?`,
+      )
     ) {
       return;
     }
@@ -823,7 +826,7 @@ export function ActiveWorkoutClient() {
       router.replace(historicalSession ? "/workout/today" : `/workout/${session.id}`);
       router.refresh();
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نخلّص التمرينة.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نخلّص التمرينة.", "Could not finish workout."));
     } finally {
       setBusy(false);
     }
@@ -833,7 +836,9 @@ export function ActiveWorkoutClient() {
     if (
       !session ||
       !window.confirm(
-        "تمسح التمرينة دي؟ كل السِتات بتاعتها مش هتتحسب في تقدمك.",
+        ar
+          ? "تمسح التمرينة دي؟ كل السِتات بتاعتها مش هتتحسب في تقدمك."
+          : "Discard this workout? None of its sets will count toward your progress.",
       )
     ) {
       return;
@@ -846,7 +851,7 @@ export function ActiveWorkoutClient() {
       router.replace(historicalSession ? "/workout/today" : "/dashboard");
       router.refresh();
     } catch (caught) {
-      setError(t(getArabicErrorMessage(caught, "معرفناش نمسح التمرينة.")));
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نمسح التمرينة.", "Could not discard workout."));
       setBusy(false);
     }
   }
@@ -857,7 +862,7 @@ export function ActiveWorkoutClient() {
   if (loadError || !session || !currentExercise) {
     return (
       <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm text-red-300">
-        {loadError?.message ?? "مفيش تمرينة شغالة."}
+        {loadError?.message ?? (ar ? "مفيش تمرينة شغالة." : "No active workout.")}
       </p>
     );
   }
@@ -946,7 +951,7 @@ export function ActiveWorkoutClient() {
                       {done ? <Check className="h-4 w-4" /> : index + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-black">{t(translateExerciseName(exercise.exercise.name))}</span>
+                      <span className="block truncate text-sm font-black">{translateExerciseName(exercise.exercise.name, language)}</span>
                       <span className="mt-0.5 block truncate text-[11px] font-semibold text-neutral-500">
                         {completedSets}/{exercise.sets.length} {ar ? "سِت" : "sets"}{previous?.sets[0] ? ` · ${previous.sets[0].weightKg ?? 0} ${ar ? "كجم" : "kg"} × ${previous.sets[0].reps ?? 0}` : ar ? " · أول مرة" : " · first time"}
                       </span>
@@ -955,8 +960,8 @@ export function ActiveWorkoutClient() {
                   </button>
                   {queueEditing ? (
                     <div className="flex shrink-0 items-center gap-1">
-                      <button type="button" disabled={index === 0 || busy} onClick={() => void moveExercise(index, index - 1)} className="gc-mini-icon disabled:opacity-20" aria-label="اطلع التمرين"><ArrowUp className="h-3.5 w-3.5" /></button>
-                      <button type="button" disabled={index === session.exercises.length - 1 || busy} onClick={() => void moveExercise(index, index + 1)} className="gc-mini-icon disabled:opacity-20" aria-label="نزّل التمرين"><ArrowDown className="h-3.5 w-3.5" /></button>
+                      <button type="button" disabled={index === 0 || busy} onClick={() => void moveExercise(index, index - 1)} className="gc-mini-icon disabled:opacity-20" aria-label={ar ? "اطلع التمرين" : "Move up"}><ArrowUp className="h-3.5 w-3.5" /></button>
+                      <button type="button" disabled={index === session.exercises.length - 1 || busy} onClick={() => void moveExercise(index, index + 1)} className="gc-mini-icon disabled:opacity-20" aria-label={ar ? "نزّل التمرين" : "Move down"}><ArrowDown className="h-3.5 w-3.5" /></button>
                     </div>
                   ) : null}
                 </div>
@@ -997,10 +1002,10 @@ export function ActiveWorkoutClient() {
               <div className="flex items-center gap-2 text-[10px] font-bold text-neutral-500">
                 <span>{ar ? "تمرين" : "Exercise"} {currentIndex + 1}/{session.exercises.length}</span>
                 <span>·</span>
-                <span>{t(muscleLabelAr(currentExercise.exercise.primaryMuscle))}</span>
+                <span>{muscleLabel(currentExercise.exercise.primaryMuscle, language)}</span>
                 {currentExercise.isSessionOnlyAddition ? <span className="gc-mini-badge">{ar ? "للجلسة دي" : "Session only"}</span> : null}
               </div>
-              <h1 className="mt-1 truncate text-xl font-black tracking-[-0.025em]">{t(translateExerciseName(currentExercise.exercise.name))}</h1>
+              <h1 className="mt-1 truncate text-xl font-black tracking-[-0.025em]">{translateExerciseName(currentExercise.exercise.name, language)}</h1>
             </div>
           </div>
 
@@ -1223,7 +1228,7 @@ export function ActiveWorkoutClient() {
               <div className="mt-3 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <div>
                   <p className="text-xs font-black uppercase tracking-[0.08em] text-neutral-500">{ar ? "تعديل مباشر" : "Live edit"}</p>
-                  <p className="mt-1 text-sm font-bold">{t(translateExerciseName(currentExercise.exercise.name))}</p>
+                  <p className="mt-1 text-sm font-bold">{translateExerciseName(currentExercise.exercise.name, language)}</p>
                   <p className="mt-1 text-[11px] font-semibold text-neutral-500">{ar ? "أي سِت مكتملة هتفضل محفوظة مهما غيّرت الباقي." : "Completed sets stay preserved while you change the remaining workout."}</p>
                 </div>
 
@@ -1244,7 +1249,7 @@ export function ActiveWorkoutClient() {
                   <label className="text-[11px] font-bold text-neutral-500">{ar ? "استبدال التمرين" : "Replace exercise"}
                     <select value={replacementExerciseId} onChange={(event) => setReplacementExerciseId(event.target.value)} className="gc-input mt-1 text-sm">
                       <option value="">{ar ? "اختار البديل…" : "Choose replacement…"}</option>
-                      {availableExercises.map((exercise) => <option key={exercise.id} value={exercise.id}>{t(translateExerciseName(exercise.name))}</option>)}
+                      {availableExercises.map((exercise) => <option key={exercise.id} value={exercise.id}>{translateExerciseName(exercise.name, language)}</option>)}
                     </select>
                   </label>
                   <button type="button" disabled={!replacementExerciseId || busy} onClick={() => void replaceCurrentExercise()} className="gc-secondary-button mt-2 w-full disabled:opacity-40"><RefreshCcw className="h-4 w-4" /> {ar ? "استبدال الباقي" : "Replace remaining"}</button>
@@ -1258,7 +1263,7 @@ export function ActiveWorkoutClient() {
               <div className="mt-3 space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <select value={selectedExercise} onChange={(event) => setSelectedExercise(event.target.value)} className="gc-input text-sm">
                   <option value="">{ar ? "اختار تمرين…" : "Choose an exercise…"}</option>
-                  {availableExercises.map((exercise) => <option key={exercise.id} value={exercise.id}>{t(translateExerciseName(exercise.name))}</option>)}
+                  {availableExercises.map((exercise) => <option key={exercise.id} value={exercise.id}>{translateExerciseName(exercise.name, language)}</option>)}
                 </select>
                 <p className="text-[11px] font-bold text-neutral-500">{permanent ? "ALSO UPDATE REPEATING PLAN" : "THIS WORKOUT ONLY"}</p>
                 <label className="flex items-center gap-2 text-xs font-semibold text-neutral-400"><input type="checkbox" checked={permanent} onChange={(event) => setPermanent(event.target.checked)} /> {ar ? "ضيفه كمان للخطة المتكررة" : "Also add to repeating plan"}</label>
@@ -1280,7 +1285,7 @@ export function ActiveWorkoutClient() {
               <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <p className="text-xs font-black uppercase tracking-[0.08em] text-neutral-500">{ar ? "خيارات السِت" : "Set options"}</p>
                 <label className="gc-gym-warmup-toggle mt-2">
-                  <input type="checkbox" checked={activeSet.isWarmup} onChange={(event) => void updateWorkoutSet(activeSet.id, { weightKg: parseOptionalNumber(selectedWeight), reps: parseOptionalNumber(selectedReps), isCompleted: false, isWarmup: event.target.checked }).then(() => reload()).catch((caught: Error) => setError(t(getArabicErrorMessage(caught, "معرفناش نغيّر نوع السِت."))))} />
+                  <input type="checkbox" checked={activeSet.isWarmup} onChange={(event) => void updateWorkoutSet(activeSet.id, { weightKg: parseOptionalNumber(selectedWeight), reps: parseOptionalNumber(selectedReps), isCompleted: false, isWarmup: event.target.checked }).then(() => reload()).catch((caught: Error) => setError(getLocalizedErrorMessage(caught, language, "معرفناش نغيّر نوع السِت.", "Could not change set type.")))} />
                   <span><strong>{ar ? "Warm-up" : "Warm-up"}</strong><small>{ar ? "تتسجل، لكن مش تدخل في الحجم أو الـPR" : "Logged, but excluded from working volume and PRs"}</small></span>
                 </label>
                 <details className="gc-gym-effort mt-2">
