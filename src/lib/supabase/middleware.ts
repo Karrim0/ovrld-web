@@ -40,13 +40,12 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const authRoutes = ["/login", "/register", "/forgot-password"];
   const recoveryRoutes = ["/update-password"];
-  const onboardingRoutes = ["/onboarding", "/body-goal", "/create-group", "/join-group"];
+  const onboardingRoutes = ["/onboarding"];
   const dashboardRoutes = [
     "/dashboard",
     "/workout",
     "/split",
     "/progress",
-    "/group",
     "/profile",
   ];
 
@@ -62,7 +61,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthRoute) {
-    return NextResponse.redirect(new URL("/onboarding", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return response;

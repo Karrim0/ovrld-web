@@ -15,5 +15,5 @@ export const MAIN_NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { id: "split", labelAr: "جدولي", labelEn: "My Split", href: "/split/personal", icon: Rows3, activePrefixes: ["/split"] },
   { id: "workout", labelAr: "التمرين", labelEn: "Workout", href: "/workout/today", icon: Dumbbell, activePrefixes: ["/workout"] },
   { id: "progress", labelAr: "تقدمي", labelEn: "Progress", href: "/progress", icon: ChartNoAxesCombined, activePrefixes: ["/progress", "/workout/history"] },
-  { id: "profile", labelAr: "حسابي", labelEn: "Account", href: "/profile", icon: UserRound, activePrefixes: ["/profile", "/more", "/group"] },
+  { id: "profile", labelAr: "حسابي", labelEn: "Account", href: "/profile", icon: UserRound, activePrefixes: ["/profile"] },
 ];

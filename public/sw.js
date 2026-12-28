@@ -1,10 +1,9 @@
-const CACHE_VERSION = "v23";
+const CACHE_VERSION = "v24";
 const STATIC_CACHE = `ovrld-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `ovrld-pages-${CACHE_VERSION}`;
 const APP_CACHE_PREFIXES = ["ovrld-", "gym-crew-"];
 const OFFLINE_ROUTES = new Set([
   "/dashboard",
-  "/workout",
   "/workout/today",
   "/workout/active",
   "/workout/quick",
@@ -17,9 +16,12 @@ const OFFLINE_ROUTES = new Set([
   "/progress/body-map",
   "/progress/body",
   "/progress/gain",
+  "/progress/gain/nutrition",
+  "/progress/gain/training",
+  "/progress/gain/history",
   "/progress/gain/review",
-  "/group",
   "/profile",
+  "/profile/settings",
 ]);
 
 self.addEventListener("install", (event) => {
@@ -104,7 +106,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (request.mode === "navigate" && canCacheNavigation(url.pathname)) {
+  if ((request.mode === "navigate" || request.headers.get("X-OVRLD-Offline-Warmup") === "1") && canCacheNavigation(url.pathname)) {
     event.respondWith(networkFirstNavigation(request));
   }
 });

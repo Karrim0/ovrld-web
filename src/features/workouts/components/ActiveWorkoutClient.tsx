@@ -1280,7 +1280,7 @@ export function ActiveWorkoutClient() {
               <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <p className="text-xs font-black uppercase tracking-[0.08em] text-neutral-500">{ar ? "خيارات السِت" : "Set options"}</p>
                 <label className="gc-gym-warmup-toggle mt-2">
-                  <input type="checkbox" checked={activeSet.isWarmup} onChange={(event) => void updateWorkoutSet(activeSet.id, { weightKg: parseOptionalNumber(selectedWeight), reps: parseOptionalNumber(selectedReps), isCompleted: false, isWarmup: event.target.checked }).then(reload).catch((caught: Error) => setError(t(getArabicErrorMessage(caught, "معرفناش نغيّر نوع السِت."))))} />
+                  <input type="checkbox" checked={activeSet.isWarmup} onChange={(event) => void updateWorkoutSet(activeSet.id, { weightKg: parseOptionalNumber(selectedWeight), reps: parseOptionalNumber(selectedReps), isCompleted: false, isWarmup: event.target.checked }).then(() => reload()).catch((caught: Error) => setError(t(getArabicErrorMessage(caught, "معرفناش نغيّر نوع السِت."))))} />
                   <span><strong>{ar ? "Warm-up" : "Warm-up"}</strong><small>{ar ? "تتسجل، لكن مش تدخل في الحجم أو الـPR" : "Logged, but excluded from working volume and PRs"}</small></span>
                 </label>
                 <details className="gc-gym-effort mt-2">
