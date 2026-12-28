@@ -7,11 +7,21 @@ export interface ReadyPlanDefinition {
   detailAr: string;
   detailEn: string;
   days: number;
+  featured?: boolean;
   recommendedForGain?: boolean;
   womenFocused?: boolean;
 }
 
 export const STARTER_PLANS: ReadyPlanDefinition[] = [
+  {
+    key: "beba_split_4",
+    titleAr: "بيبه سبليت (Beba Split)",
+    titleEn: "Beba Split",
+    detailAr: "سبت Lower A · أحد Upper A · راحة · ثلاثاء Lower B · أربعاء Upper B · راحة · راحة",
+    detailEn: "Sat Lower A · Sun Upper A · Rest · Tue Lower B · Wed Upper B · Rest · Rest",
+    days: 4,
+    featured: true,
+  },
   {
     key: "gain_glutes_4",
     titleAr: "Gain · Glutes + Legs",

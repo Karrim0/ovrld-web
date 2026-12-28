@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 import { STORAGE_KEYS, readCompatibleStorage } from "@/config/storage";
+import { useLanguage } from "@/contexts/language-context";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,6 +13,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISSED_KEY = STORAGE_KEYS.installDismissed;
 
 export function PwaInstallPrompt() {
+  const { t } = useLanguage();
   const [event, setEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -52,15 +54,15 @@ export function PwaInstallPrompt() {
           <Download className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">نزّل OVRLD</p>
-          <p className="gc-muted text-xs">افتحه أسرع وخلي أدوات التمرين دايمًا معاك.</p>
+          <p className="font-bold">{t("نزّل OVRLD", "Install OVRLD")}</p>
+          <p className="gc-muted text-xs">{t("افتحه أسرع وخلي أدوات التمرين دايمًا معاك.", "Open faster and keep your workout tools offline.")}</p>
         </div>
-        <button type="button" onClick={dismiss} className="gc-icon-button rounded-full" aria-label="اقفل اقتراح التثبيت">
+        <button type="button" onClick={dismiss} className="gc-icon-button rounded-full" aria-label={t("اقفل اقتراح التثبيت", "Dismiss install prompt")}>
           <X className="h-4 w-4" />
         </button>
       </div>
       <button type="button" onClick={() => void install()} className="gc-primary-button mt-3 w-full min-h-11 py-2.5 text-sm">
-        نزّل التطبيق
+        {t("نزّل التطبيق", "Install app")}
       </button>
     </aside>
   );

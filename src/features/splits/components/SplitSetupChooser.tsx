@@ -1,6 +1,6 @@
 "use client";
 
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { useLanguage } from "@/contexts/language-context";
 import { useState } from "react";
 import {
@@ -33,6 +33,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   const [busyKey, setBusyKey] = useState<StarterPlanKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const bebaPlan = STARTERS.find((plan) => plan.key === "beba_split_4") ?? STARTERS[0];
   const gainPlan = STARTERS.find((plan) => plan.recommendedForGain) ?? STARTERS[0];
 
   async function apply(key: StarterPlanKey) {
@@ -53,8 +54,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
       await onChanged();
       setStarterOpen(false);
     } catch (caught) {
-      const arabic = getArabicErrorMessage(caught, "معرفناش نعمل الجدول.");
-      setError(ar ? arabic : "We could not apply this plan. Please try again.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نعمل الجدول.", "We could not apply this plan. Please try again."));
     } finally {
       setBusyKey(null);
     }
@@ -83,6 +83,35 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
             <span className="gc-plan-recommended-mark"><Sparkles className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
+                <strong className="text-sm font-black">{ar ? bebaPlan.titleAr : bebaPlan.titleEn}</strong>
+                <span className="gc-beba-pill">{ar ? "الأكثر تميّزًا" : "Featured"}</span>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? bebaPlan.detailAr : bebaPlan.detailEn}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <span className="gc-plan-chip">{ar ? "Lower A · 10 تمارين" : "Lower A · 10 exercises"}</span>
+                <span className="gc-plan-chip">{ar ? "Upper A/B · 14 تمرين" : "Upper A/B · 14 exercises"}</span>
+                <span className="gc-plan-chip">{ar ? "Lower B · 10 تمارين" : "Lower B · 10 exercises"}</span>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={() => void apply("beba_split_4")}
+            className="gc-primary-button mt-4 w-full"
+          >
+            {busyKey === "beba_split_4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
+            {busyKey === "beba_split_4"
+              ? ar ? "بنجهز بيبه سبليت…" : "Preparing Beba Split…"
+              : ar ? "طبّق بيبه سبليت" : "Apply Beba Split"}
+          </button>
+        </div>
+
+        <div className="gc-plan-recommended mt-3">
+          <div className="flex items-start gap-3">
+            <span className="gc-plan-recommended-mark"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-sm font-black">{ar ? gainPlan.titleAr : gainPlan.titleEn}</strong>
                 <span className="gc-plan-recommended-badge">{ar ? "مقترح لـ Gain Mode" : "Recommended for Gain Mode"}</span>
                 {gainPlan.womenFocused ? <span className="gc-plan-women-badge">{ar ? "موجّه للبنات" : "Women-focused"}</span> : null}
@@ -99,7 +128,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
             type="button"
             disabled={Boolean(busyKey)}
             onClick={() => void apply("gain_glutes_4")}
-            className="gc-primary-button mt-4 w-full"
+            className="gc-secondary-button mt-4 w-full"
           >
             {busyKey === "gain_glutes_4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
             {busyKey === "gain_glutes_4"
@@ -164,12 +193,13 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
                   type="button"
                   disabled={Boolean(busyKey)}
                   onClick={() => void apply(starter.key)}
-                  className={`gc-ready-plan-row ${starter.recommendedForGain ? "gc-ready-plan-row-recommended" : ""}`}
+                  className={`gc-ready-plan-row ${starter.featured || starter.recommendedForGain ? "gc-ready-plan-row-recommended" : ""}`}
                 >
                   <span className="gc-ready-plan-days"><strong>{starter.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
                   <span className="min-w-0 flex-1 text-start">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <strong className="text-sm">{ar ? starter.titleAr : starter.titleEn}</strong>
+                      {starter.featured ? <span className="gc-beba-pill">{ar ? "بيبه سبليت" : "Featured"}</span> : null}
                       {starter.recommendedForGain ? <span className="gc-plan-recommended-badge">Gain Mode</span> : null}
                       {starter.womenFocused ? <span className="gc-plan-women-badge">{ar ? "للبنات" : "Women"}</span> : null}
                     </span>

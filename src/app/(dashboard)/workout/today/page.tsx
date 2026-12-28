@@ -7,7 +7,7 @@ export default async function TodaysWorkoutPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="تمرينة النهارده" />
+      <DashboardHeader title="التمرين" titleEn="Workout" />
       <PageContainer className="pb-8"><TodaysWorkoutClient userId={user.id} /></PageContainer>
     </>
   );

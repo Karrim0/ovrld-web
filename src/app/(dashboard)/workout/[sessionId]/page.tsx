@@ -6,7 +6,7 @@ export default async function WorkoutSessionPage({ params }: { params: Promise<{
   const { sessionId } = await params;
   return (
     <>
-      <DashboardHeader title="تفاصيل التمرينة" showBackButton />
+      <DashboardHeader title="ملخص التمرينة" titleEn="Workout summary" showBackButton />
       <PageContainer className="pb-8"><WorkoutDetailsClient sessionId={sessionId} /></PageContainer>
     </>
   );

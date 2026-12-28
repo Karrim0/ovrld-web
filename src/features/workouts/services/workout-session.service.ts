@@ -248,6 +248,36 @@ export async function fetchCompletedWorkoutForDate(
   };
 }
 
+export async function fetchLastCompletedSplitDayId(userId: UUID): Promise<UUID | null> {
+  const localHistory = await getLocalWorkoutHistory(userId, 10);
+  const localLatest = localHistory.find((session) => Boolean(session.splitDayId)) ?? null;
+  if (!getCurrentNetworkStatus()) return localLatest?.splitDayId ?? null;
+
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("workout_sessions")
+      .select("id, split_day_id, completed_at, updated_at")
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .not("split_day_id", "is", null)
+      .order("completed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+
+    if (localLatest && (await hasPendingMutationsForWorkoutSession(localLatest.id))) {
+      const localTime = localLatest.completedAt ?? localLatest.updatedAt;
+      const remoteTime = data?.completed_at ?? data?.updated_at ?? "";
+      if (!remoteTime || localTime >= remoteTime) return localLatest.splitDayId;
+    }
+
+    return data?.split_day_id ?? localLatest?.splitDayId ?? null;
+  } catch {
+    return localLatest?.splitDayId ?? null;
+  }
+}
+
 export async function fetchWorkoutHistory(userId: UUID): Promise<WorkoutSessionWithDetails[]> {
   const localHistory = await getLocalWorkoutHistory(userId, 100);
   const merged = new Map(localHistory.map((session) => [session.id, session]));

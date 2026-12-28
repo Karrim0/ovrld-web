@@ -1,6 +1,5 @@
 "use client";
 
-import { getArabicErrorMessage } from "@/lib/localization";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -14,7 +13,8 @@ import {
 } from "lucide-react";
 import { formatDuration } from "@/lib/utils/format";
 import { useLanguage } from "@/contexts/language-context";
-import { formatDateArEg, muscleLabelAr, translateExerciseName } from "@/lib/localization";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
+import { formatLocalizedDate, getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
 import type { UUID, WorkoutSet } from "@/types";
 import type { PreviousPerformanceMap, WorkoutSessionWithDetails } from "../types";
 import {
@@ -43,7 +43,7 @@ function formatSetLine(set: WorkoutSet | null, ar: boolean) {
 }
 
 export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const ar = language === "ar";
   const [session, setSession] = useState<WorkoutSessionWithDetails | null>(null);
   const [previousPerformances, setPreviousPerformances] = useState<PreviousPerformanceMap>({});
@@ -64,14 +64,14 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
       })
       .catch((caught) => {
         if (!cancelled) {
-          setError(getArabicErrorMessage(caught, "معرفناش نحمّل التمرينة."));
+          setError(getLocalizedErrorMessage(caught, language, "معرفناش نحمّل التمرينة.", "Could not load workout."));
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [language, sessionId]);
 
   const comparisons = useMemo(() => {
     if (!session) return [];
@@ -80,9 +80,10 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
       comparison: compareExercisePerformance(
         exercise.sets,
         previousPerformances[exercise.exerciseId]?.sets ?? [],
+        language,
       ),
     }));
-  }, [previousPerformances, session]);
+  }, [language, previousPerformances, session]);
 
   if (error) {
     return (
@@ -124,7 +125,7 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
           <div className="gc-stat">
             <CalendarDays className="h-4 w-4 text-emerald-200" />
             <strong className="mt-2 block text-sm">
-              {formatDateArEg(session.scheduledDate)}
+              {formatLocalizedDate(session.scheduledDate, language)}
             </strong>
             <span className="text-[11px] text-neutral-500">{ar ? "التاريخ" : "Date"}</span>
           </div>
@@ -179,7 +180,7 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="gc-eyebrow">{ar ? "أهم تقدم" : "Top progress"}</p>
-                <h3 className="mt-1 truncate text-base font-black">{t(translateExerciseName(topProgressExercise.exercise.name))}</h3>
+                <h3 className="mt-1 truncate text-base font-black">{translateExerciseName(topProgressExercise.exercise.name, language)}</h3>
               </div>
               <span className="gc-pr-badge">{topProgressHasPr ? "PR ↑" : (ar ? "تحسن ↑" : "Improved ↑")}</span>
             </div>
@@ -198,11 +199,14 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
         return (
           <section key={item.id} className="gc-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-bold">{t(translateExerciseName(item.exercise.name))}</h3>
-                <p className="mt-0.5 text-xs capitalize text-neutral-500">
-                  {t(muscleLabelAr(item.exercise.primaryMuscle))}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
+                <div className="min-w-0">
+                  <h3 className="truncate font-bold">{translateExerciseName(item.exercise.name, language)}</h3>
+                  <p className="mt-0.5 text-xs capitalize text-neutral-500">
+                    {muscleLabel(item.exercise.primaryMuscle, language)}
+                  </p>
+                </div>
               </div>
               {comparison ? (
                 <span
@@ -221,7 +225,7 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
                   ) : comparison.trend === "adjusted" ? (
                     <TrendingDown className="h-3 w-3" />
                   ) : null}
-                  {t(comparison.label)}
+                  {comparison.label}
                 </span>
               ) : null}
             </div>

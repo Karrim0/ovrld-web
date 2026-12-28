@@ -1,7 +1,9 @@
-/** Formats a weight in kilograms for display, e.g. `82.5` -> "82.5 كجم". */
-export function formatWeight(weightKg: number): string {
+import type { AppLanguage } from "@/lib/localization/runtime";
+
+/** Formats a weight in kilograms for display, e.g. `82.5` -> "82.5 كجم" / "82.5 kg". */
+export function formatWeight(weightKg: number, language: AppLanguage = "ar"): string {
   const trimmed = Number.isInteger(weightKg) ? weightKg.toString() : weightKg.toFixed(1);
-  return `${trimmed} كجم`;
+  return language === "ar" ? `${trimmed} كجم` : `${trimmed} kg`;
 }
 
 /** Formats a duration in seconds as `mm:ss`, or `h:mm:ss` past one hour. */

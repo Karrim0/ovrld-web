@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { translateExerciseName, type AppLanguage } from "@/lib/localization";
 import type { UUID } from "@/types";
 import type { JourneyEvent, JourneyHistorySnapshot } from "../types";
 
@@ -40,7 +41,13 @@ function bestSet(sets: SetRow[]) {
     .sort((a, b) => ((b.weight ?? 0) * (1 + b.reps / 30)) - ((a.weight ?? 0) * (1 + a.reps / 30)))[0] ?? null;
 }
 
-export async function fetchJourneyHistory(userId: UUID): Promise<JourneyHistorySnapshot> {
+export async function fetchJourneyHistory(
+  userId: UUID,
+  language: AppLanguage = "ar",
+): Promise<JourneyHistorySnapshot> {
+  const ar = language === "ar";
+  const unitKg = ar ? "كجم" : "kg";
+  const unitReps = ar ? "عدات" : "reps";
   const supabase = createClient();
   const [profileResult, bodyResult, sessionsResult, recordsResult] = await Promise.all([
     supabase.from("profiles").select("sex").eq("id", userId).maybeSingle(),
@@ -68,8 +75,8 @@ export async function fetchJourneyHistory(userId: UUID): Promise<JourneyHistoryS
       id: `weight:${row.id}`,
       type: "body_weight",
       occurredAt: row.measured_at,
-      title: "Body weight",
-      summary: compactNumber(weight, "kg"),
+      title: ar ? "وزن الجسم" : "Body weight",
+      summary: compactNumber(weight, unitKg),
       sourceId: row.id,
       editable: true,
       metadata: { weightKg: weight, ...measurementValues },
@@ -80,8 +87,8 @@ export async function fetchJourneyHistory(userId: UUID): Promise<JourneyHistoryS
         id: `measurement:${row.id}`,
         type: "body_measurement",
         occurredAt: row.measured_at,
-        title: "Body measurements",
-        summary: `${populated.length} measurements updated`,
+        title: ar ? "قياسات الجسم" : "Body measurements",
+        summary: ar ? `تم تحديث ${populated.length} قياسات` : `${populated.length} measurements updated`,
         sourceId: row.id,
         editable: true,
         metadata: measurementValues,
@@ -98,8 +105,10 @@ export async function fetchJourneyHistory(userId: UUID): Promise<JourneyHistoryS
         id: `exercise:${session.id}:${exercise.exercise_id}`,
         type: "exercise_log",
         occurredAt: at,
-        title: exercise.exercises?.name ?? "Exercise",
-        summary: `${compactNumber(best.weight, "kg")} × ${best.reps}`,
+        title: exercise.exercises?.name
+          ? translateExerciseName(exercise.exercises.name, language)
+          : (ar ? "تمرين" : "Exercise"),
+        summary: `${compactNumber(best.weight, unitKg)} × ${best.reps}`,
         sourceId: session.id,
         sessionId: session.id,
         exerciseId: exercise.exercise_id,
@@ -114,8 +123,10 @@ export async function fetchJourneyHistory(userId: UUID): Promise<JourneyHistoryS
       id: `pr:${record.id}`,
       type: "personal_record",
       occurredAt: record.achieved_at,
-      title: record.exercises?.name ?? "Personal record",
-      summary: `PR · ${compactNumber(n(record.value), record.record_type === "max_reps" ? "reps" : "kg")}`,
+      title: record.exercises?.name
+        ? translateExerciseName(record.exercises.name, language)
+        : (ar ? "رقم قياسي" : "Personal record"),
+      summary: `PR · ${compactNumber(n(record.value), record.record_type === "max_reps" ? unitReps : unitKg)}`,
       sourceId: record.id,
       exerciseId: record.exercise_id,
       editable: false,

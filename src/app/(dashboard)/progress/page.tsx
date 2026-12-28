@@ -8,7 +8,7 @@ export default async function ProgressPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="تقدمي" />
+      <DashboardHeader title="تقدمي" titleEn="Progress" />
       <PageContainer className="pb-8">
         <div className="sticky top-[66px] z-20 mt-3"><ProgressTabs active="training" /></div>
         <ProgressDashboardClient userId={user.id} />

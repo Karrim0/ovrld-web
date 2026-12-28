@@ -4,6 +4,10 @@ import type { Exercise, ISODateOnlyString, SplitExercise, UUID } from "@/types";
 import { cachePersonalSplit, getCachedPersonalSplit } from "@/lib/offline";
 import { addDaysToDate, getTrainingWeekStart, parseISODateOnly, toISODateOnly } from "@/lib/dates";
 import { mapExercise } from "@/features/exercises/services/exercise.service";
+import { STORAGE_KEYS } from "@/config/storage";
+import type { AppLanguage } from "@/lib/localization/runtime";
+import { BEBA_SPLIT_KEY, BEBA_SPLIT_PLAN } from "../constants/beba-split";
+import { buildReorderedAllDayIds, getOrderedSplitDays } from "../utils/rotation";
 import type {
   ImportedPlan,
   SplitDaySettingsInput,
@@ -211,11 +215,23 @@ export async function swapWeeklyScheduleDays(
 }
 
 export async function applySplitTemplate(templateKey: StarterPlanKey): Promise<void> {
+  if (templateKey === BEBA_SPLIT_KEY) {
+    await applyImportedSplit(BEBA_SPLIT_PLAN);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(STORAGE_KEYS.splitUpdatedEvent));
+    }
+    return;
+  }
+
   const supabase = createClient();
   const { error } = templateKey === "gain_glutes_4"
     ? await supabase.rpc("apply_gain_glutes_plan")
     : await supabase.rpc("apply_split_template", { target_template_key: templateKey });
   if (error) throw new Error(error.message);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(STORAGE_KEYS.splitUpdatedEvent));
+  }
 }
 
 export async function applyImportedSplit(plan: ImportedPlan): Promise<void> {
@@ -338,4 +354,64 @@ export async function moveSplitExercise(splitExerciseId: UUID, direction: -1 | 1
     direction,
   });
   if (error) throw new Error(error.message);
+}
+
+export async function reorderPersonalSplitDays(orderedDayIds: UUID[]): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("reorder_personal_split_days", {
+    target_ordered_day_ids: orderedDayIds,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function addRotatingWorkoutDay(
+  allDays: SplitDayWithDetails[],
+  language: AppLanguage = "ar",
+): Promise<UUID> {
+  const ordered = getOrderedSplitDays(allDays);
+  const restSlot = ordered.find((day) => day.workoutType === "rest");
+  if (!restSlot) {
+    throw new Error(language === "ar" ? "وصلت للحد الأقصى (7 أيام تمرين)." : "Maximum of 7 workout days reached.");
+  }
+  const existingTraining = ordered.filter((day) => day.workoutType !== "rest");
+  const nextNumber = existingTraining.length + 1;
+  await updateSplitDaySettings({
+    splitDayId: restSlot.id,
+    workoutType: "custom",
+    displayName: language === "ar" ? `اليوم ${nextNumber}` : `Day ${nextNumber}`,
+    focusLabel: language === "ar" ? "مخصص" : "Custom",
+    iconKey: "dumbbell",
+    colorKey: "indigo",
+    dayNotes: "",
+  });
+  if (ordered.length === 7) {
+    const newOrder = buildReorderedAllDayIds(ordered, [...existingTraining, restSlot]);
+    await reorderPersonalSplitDays(newOrder);
+  }
+  return restSlot.id;
+}
+
+export async function removeRotatingWorkoutDay(
+  allDays: SplitDayWithDetails[],
+  splitDayId: UUID,
+  language: AppLanguage = "ar",
+): Promise<void> {
+  const ordered = getOrderedSplitDays(allDays);
+  const remainingTraining = ordered.filter(
+    (day) => day.workoutType !== "rest" && day.id !== splitDayId,
+  );
+  await clearSplitDay(splitDayId);
+  await updateSplitDaySettings({
+    splitDayId,
+    workoutType: "rest",
+    displayName: language === "ar" ? "راحة" : "Rest",
+    focusLabel: language === "ar" ? "راحة" : "Rest",
+    iconKey: "moon",
+    colorKey: "blue",
+    dayNotes: "",
+  });
+  if (ordered.length === 7) {
+    const newOrder = buildReorderedAllDayIds(ordered, remainingTraining);
+    await reorderPersonalSplitDays(newOrder);
+  }
 }

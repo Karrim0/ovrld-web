@@ -18,7 +18,7 @@ import { createSoloWorkspace } from "@/features/groups/services/group.service";
 import { STARTER_PLANS, isGainPlanCompatibleGoal } from "@/features/splits/constants/starter-plans";
 import type { StarterPlanKey } from "@/features/splits/types";
 import type { ProfileSex, TrainingLevel, UUID } from "@/types";
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { clearLocalUserProductData } from "@/lib/offline";
 import { completeOnboarding, saveOnboardingSetup } from "../services/onboarding.service";
 import type { OnboardingGoal, TrainingSetupPath } from "../types";
@@ -103,7 +103,7 @@ export function OnboardingWizard({
       }
       setStep("basic");
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نجهّز مساحة التدريب.") : "We could not prepare your training workspace.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نجهّز مساحة التدريب.", "We could not prepare your training workspace."));
     } finally {
       setBusy(false);
     }
@@ -172,7 +172,7 @@ export function OnboardingWizard({
       setStep("ready");
       if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([14, 28, 14]);
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نحفظ إعداد البداية.") : "We could not save your setup. Please try again.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ إعداد البداية.", "We could not save your setup. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -186,7 +186,7 @@ export function OnboardingWizard({
       router.replace("/dashboard");
       router.refresh();
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "الإعداد اتحفظ، لكن معرفناش نقفل الـonboarding.") : "Your setup is saved, but onboarding could not be completed.");
+      setError(getLocalizedErrorMessage(caught, language, "الإعداد اتحفظ، لكن معرفناش نقفل الـonboarding.", "Your setup is saved, but onboarding could not be completed."));
     } finally {
       setBusy(false);
     }
@@ -315,14 +315,16 @@ export function OnboardingWizard({
               ) : null}
               {matchingPlans.map((plan) => {
                 const active = readyPlanKey === plan.key;
+                const featured = Boolean(plan.featured);
                 const recommended = Boolean(plan.recommendedForGain && goal && isGainPlanCompatibleGoal(goal));
                 return (
-                  <button key={plan.key} type="button" onClick={() => { setReadyPlanKey(plan.key); setError(null); }} className={`gc-ready-plan-row ${recommended ? "gc-ready-plan-row-recommended" : ""} ${active ? "ring-1 ring-[var(--accent)]" : ""}`}>
+                  <button key={plan.key} type="button" onClick={() => { setReadyPlanKey(plan.key); setError(null); }} className={`gc-ready-plan-row ${featured || recommended ? "gc-ready-plan-row-recommended" : ""} ${active ? "ring-1 ring-[var(--accent)]" : ""}`}>
                     <span className="gc-ready-plan-days"><strong>{plan.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
                     <span className="min-w-0 flex-1 text-start">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <strong className="text-sm">{ar ? plan.titleAr : plan.titleEn}</strong>
-                        {recommended ? <span className="gc-plan-recommended-badge">{ar ? "مقترح" : "Recommended"}</span> : null}
+                        {featured ? <span className="gc-beba-pill">{ar ? "مقترح" : "Featured"}</span> : null}
+                        {recommended ? <span className="gc-plan-recommended-badge">{ar ? "مقترح لـ Gain" : "Gain pick"}</span> : null}
                         {plan.womenFocused ? <span className="gc-plan-women-badge">{ar ? "موجّه للبنات" : "Women-focused"}</span> : null}
                       </span>
                       <small className="mt-1 block text-xs leading-5 text-neutral-500">

@@ -5,5 +5,10 @@ import { JourneyHistoryClient } from "@/features/journey/components/JourneyHisto
 
 export default async function JourneyHistoryPage() {
   const user = await requireCurrentUser();
-  return <><DashboardHeader title="History" showBackButton /><PageContainer><JourneyHistoryClient userId={user.id} /></PageContainer></>;
+  return (
+    <>
+      <DashboardHeader title="سجل الرحلة" titleEn="Journey history" showBackButton />
+      <PageContainer><JourneyHistoryClient userId={user.id} /></PageContainer>
+    </>
+  );
 }

@@ -7,7 +7,7 @@ export default async function WorkoutHistoryPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="سجل التمارين" showBackButton />
+      <DashboardHeader title="سجل التمارين" titleEn="Workout history" showBackButton />
       <PageContainer className="pb-8"><WorkoutHistoryClient userId={user.id} /></PageContainer>
     </>
   );

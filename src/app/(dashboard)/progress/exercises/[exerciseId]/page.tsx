@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { requireCurrentUser } from "@/features/auth/services/auth.server";
 import { ExerciseProgressDetailsClient } from "@/features/progress/components/ExerciseProgressDetailsClient";
 
-export default async function ExerciseProgressPage({
+export default async function ExerciseProgressDetailsPage({
   params,
 }: {
   params: Promise<{ exerciseId: string }>;
@@ -12,7 +12,7 @@ export default async function ExerciseProgressPage({
   const { exerciseId } = await params;
   return (
     <>
-      <DashboardHeader title="تفاصيل التمرين" showBackButton />
+      <DashboardHeader title="تفاصيل التمرين" titleEn="Exercise details" showBackButton />
       <PageContainer className="pb-8"><ExerciseProgressDetailsClient userId={user.id} exerciseId={exerciseId} /></PageContainer>
     </>
   );

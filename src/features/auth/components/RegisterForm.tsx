@@ -1,12 +1,13 @@
 "use client";
 
-import { getArabicErrorMessage } from "@/lib/localization";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, MailCheck, RotateCw } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { registerSchema, type RegisterInput } from "../schemas/register.schema";
 import { resendSignUpEmail, signUpWithPassword } from "../services/auth.service";
 import { AuthSubmitMessage } from "./AuthSubmitMessage";
@@ -17,6 +18,7 @@ export interface RegisterFormProps {
 
 export function RegisterForm({ onSubmit }: RegisterFormProps) {
   const router = useRouter();
+  const { language, t } = useLanguage();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdEmail, setCreatedEmail] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
@@ -42,11 +44,11 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
       if (error) throw error;
 
       if (!authData.user) {
-        throw new Error("الحساب متعملش بشكل صحيح. جرّب تاني.");
+        throw new Error(t("الحساب متعملش بشكل صحيح. جرّب تاني.", "Could not create your account properly. Please try again."));
       }
 
       if (authData.user.identities?.length === 0) {
-        throw new Error("الإيميل ده مسجل قبل كده. اعمل تسجيل دخول أو غيّر الباسورد.");
+        throw new Error(t("الإيميل ده مسجل قبل كده. اعمل تسجيل دخول أو غيّر الباسورد.", "This email is already registered. Sign in or reset your password."));
       }
 
       if (authData.session) {
@@ -55,11 +57,10 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
         return;
       }
 
-      const normalizedEmail = data.email.trim().toLowerCase();
-      setCreatedEmail(normalizedEmail);
+      setCreatedEmail(data.email.trim().toLowerCase());
       reset();
     } catch (error) {
-      setSubmitError(getArabicErrorMessage(error, "معرفناش نعمل الحساب."));
+      setSubmitError(getLocalizedErrorMessage(error, language, "معرفناش نعمل الحساب.", "Could not create account."));
     }
   }
 
@@ -72,9 +73,9 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
     try {
       const { error } = await resendSignUpEmail(createdEmail);
       if (error) throw error;
-      setResendMessage("بعتنالك إيميل تأكيد جديد. شوف السبام لو موصلش.");
+      setResendMessage(t("بعتنالك إيميل تأكيد جديد. شوف السبام لو موصلش.", "We sent a new confirmation email. Check your spam folder if you don't see it."));
     } catch (error) {
-      setSubmitError(getArabicErrorMessage(error, "معرفناش نعيد إرسال الإيميل."));
+      setSubmitError(getLocalizedErrorMessage(error, language, "معرفناش نعيد إرسال الإيميل.", "Could not resend confirmation email."));
     } finally {
       setIsResending(false);
     }
@@ -88,15 +89,19 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
             <MailCheck className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-lg font-bold">أكد إيميلك</h2>
+            <h2 className="text-lg font-bold">{t("أكد إيميلك", "Confirm your email")}</h2>
             <p className="mt-1 text-sm leading-6 text-neutral-400">
-              عملنالك حساب على <strong className="text-white">{createdEmail}</strong>. افتح الإيميل اللي جالك من OVRLD، وبعدها ارجع وسجّل دخول.
+              {t("عملنالك حساب على", "We created an account for")} <strong>{createdEmail}</strong>.{" "}
+              {t("افتح الإيميل اللي جالك من OVRLD، وبعدها ارجع وسجّل دخول.", "Open the email from OVRLD, then come back and sign in.")}
             </p>
           </div>
         </div>
 
         <div className="rounded-xl border border-emerald-300/15 bg-emerald-300/[0.06] p-3 text-sm text-neutral-300">
-          <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-4 w-4 text-emerald-200" /> لينك التأكيد لازم يرجّعك لـOVRLD، مش localhost.</p>
+          <p className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-4 w-4 text-emerald-200" />
+            {t("لينك التأكيد هيرجّعك لـ OVRLD مباشرة.", "The confirmation link will bring you right back to OVRLD.")}
+          </p>
         </div>
 
         <AuthSubmitMessage message={submitError} />
@@ -104,9 +109,9 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
 
         <button type="button" onClick={() => void resend()} disabled={isResending} className="gc-secondary-button w-full disabled:opacity-50">
           <RotateCw className={`h-4 w-4 ${isResending ? "animate-spin" : ""}`} />
-          {isResending ? "بنبعت…" : "ابعت إيميل التأكيد تاني"}
+          {isResending ? t("بنبعت…", "Sending…") : t("ابعت إيميل التأكيد تاني", "Resend confirmation email")}
         </button>
-        <Link href="/login" className="gc-primary-button w-full">روح لتسجيل الدخول</Link>
+        <Link href="/login" className="gc-primary-button w-full">{t("روح لتسجيل الدخول", "Go to sign in")}</Link>
       </section>
     );
   }
@@ -114,35 +119,51 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
   return (
     <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
       <div>
-        <label htmlFor="displayName" className="mb-1.5 block text-sm font-semibold text-neutral-300">الاسم</label>
+        <label htmlFor="displayName" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("الاسم", "Name")}</label>
         <input id="displayName" autoComplete="name" className="gc-input" {...register("displayName")} />
-        {errors.displayName ? <p className="mt-1.5 text-xs font-semibold text-red-400">{errors.displayName.message}</p> : null}
+        {errors.displayName?.message ? (
+          <p className="mt-1.5 text-xs font-semibold text-red-400">
+            {getLocalizedErrorMessage(errors.displayName.message, language, errors.displayName.message, "Enter a valid name (at least 2 characters).")}
+          </p>
+        ) : null}
       </div>
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-neutral-300">الإيميل</label>
+        <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("الإيميل", "Email")}</label>
         <input id="email" type="email" autoComplete="email" className="gc-input" {...register("email")} />
-        {errors.email ? <p className="mt-1.5 text-xs font-semibold text-red-400">{errors.email.message}</p> : null}
+        {errors.email?.message ? (
+          <p className="mt-1.5 text-xs font-semibold text-red-400">
+            {getLocalizedErrorMessage(errors.email.message, language, errors.email.message, "Enter a valid email address.")}
+          </p>
+        ) : null}
       </div>
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-neutral-300">الباسورد</label>
+        <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("الباسورد", "Password")}</label>
         <input id="password" type="password" autoComplete="new-password" className="gc-input" {...register("password")} />
-        {errors.password ? <p className="mt-1.5 text-xs font-semibold text-red-400">{errors.password.message}</p> : null}
+        {errors.password?.message ? (
+          <p className="mt-1.5 text-xs font-semibold text-red-400">
+            {getLocalizedErrorMessage(errors.password.message, language, errors.password.message, "Password must be at least 8 characters.")}
+          </p>
+        ) : null}
       </div>
       <div>
-        <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-semibold text-neutral-300">أكد الباسورد</label>
+        <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("أكد الباسورد", "Confirm password")}</label>
         <input id="confirmPassword" type="password" autoComplete="new-password" className="gc-input" {...register("confirmPassword")} />
-        {errors.confirmPassword ? <p className="mt-1.5 text-xs font-semibold text-red-400">{errors.confirmPassword.message}</p> : null}
+        {errors.confirmPassword?.message ? (
+          <p className="mt-1.5 text-xs font-semibold text-red-400">
+            {getLocalizedErrorMessage(errors.confirmPassword.message, language, errors.confirmPassword.message, "Passwords do not match.")}
+          </p>
+        ) : null}
       </div>
 
       <AuthSubmitMessage message={submitError} />
 
       <button type="submit" disabled={isSubmitting} className="gc-primary-button mt-1 w-full disabled:cursor-not-allowed disabled:opacity-50">
-        {isSubmitting ? "بنعمل الحساب…" : "اعمل حساب"}
+        {isSubmitting ? t("بنعمل الحساب…", "Creating account…") : t("اعمل حساب", "Create account")}
       </button>
 
       <p className="text-sm text-neutral-400">
-        عندك حساب بالفعل؟{" "}
-        <Link href="/login" className="font-semibold text-white transition hover:text-emerald-200">سجّل دخول</Link>
+        {t("عندك حساب بالفعل؟", "Already have an account?")}{" "}
+        <Link href="/login" className="font-semibold transition hover:text-emerald-300">{t("سجّل دخول", "Sign in")}</Link>
       </p>
     </form>
   );

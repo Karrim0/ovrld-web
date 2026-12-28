@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Save, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import type { UUID } from "@/types";
-import { getArabicErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage } from "@/lib/localization";
 import { addBodyMeasurement, fetchBodyProgress, saveBodyGoal } from "@/features/body-progress/services/body-progress.service";
 import { fetchProfile } from "@/features/profile/services/profile.service";
 import { fetchGainModeProfile, saveGainModeProfile } from "../services/gain-mode.service";
@@ -100,7 +100,7 @@ export function GainModeActivationClient({ userId, compact = false }: { userId: 
       setMessage(ar ? "Gain Mode اتحفظ." : "Gain Mode saved.");
       router.refresh();
     } catch (caught) {
-      setError(ar ? getArabicErrorMessage(caught, "معرفناش نحفظ Gain Mode.") : "We could not save Gain Mode. Please try again.");
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ Gain Mode.", "We could not save Gain Mode. Please try again."));
     } finally {
       setBusy(false);
     }

@@ -7,7 +7,7 @@ export default async function GainTrainingPage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="التمرين والهدف" showBackButton />
+      <DashboardHeader title="توافق التمرين" titleEn="Training alignment" showBackButton />
       <PageContainer><GainTrainingIntegrationClient userId={user.id} /></PageContainer>
     </>
   );

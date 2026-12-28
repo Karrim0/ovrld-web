@@ -9,9 +9,9 @@ interface LocalizedTextProps {
 }
 
 export function LocalizedText({ children, ar, en }: LocalizedTextProps) {
-  const { language, t } = useLanguage();
-  if (ar !== undefined || en !== undefined) {
-    return <>{language === "ar" ? (ar ?? children ?? en ?? "") : (en ?? (children ? t(children) : ar ?? ""))}</>;
+  const { language } = useLanguage();
+  if (language === "ar") {
+    return <>{ar ?? children ?? en ?? ""}</>;
   }
-  return <>{children ? t(children) : null}</>;
+  return <>{en ?? children ?? ar ?? ""}</>;
 }

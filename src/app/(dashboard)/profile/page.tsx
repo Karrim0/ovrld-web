@@ -8,11 +8,12 @@ import { LogoutButton } from "@/features/auth/components/LogoutButton";
 import { ProfileCompletenessCard } from "@/features/profile/components/ProfileCompletenessCard";
 import { getProfileCompleteness } from "@/features/profile/services/profile-completeness.server";
 import { requireCurrentUser } from "@/features/auth/services/auth.server";
+import { getServerI18n } from "@/lib/localization/server";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function ProfilePage() {
   const user = await requireCurrentUser();
-  const supabase = await createClient();
+  const [supabase, { ar, t }] = await Promise.all([createClient(), getServerI18n()]);
   const [{ data: profile }, completeness] = await Promise.all([
     supabase
       .from("profiles")
@@ -21,11 +22,11 @@ export default async function ProfilePage() {
       .maybeSingle(),
     getProfileCompleteness(user.id),
   ]);
-  const displayName = profile?.display_name ?? user.email?.split("@")[0] ?? "لاعب";
+  const displayName = profile?.display_name ?? user.email?.split("@")[0] ?? (ar ? "لاعب" : "Athlete");
 
   return (
     <>
-      <DashboardHeader title="حسابي" actions={<LogoutButton />} showProfile={false} />
+      <DashboardHeader title="حسابي" titleEn="Account" actions={<LogoutButton />} showProfile={false} />
       <PageContainer className="space-y-4 pb-8 pt-4">
         <section className="gc-profile-summary">
           {profile?.avatar_url ? (
@@ -40,14 +41,14 @@ export default async function ProfilePage() {
         <ProfileCompletenessCard snapshot={completeness} />
 
         <section className="gc-list-panel">
-          <Link href="/profile/settings" className="gc-list-row"><Settings className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">الحساب</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
+          <Link href="/profile/settings" className="gc-list-row"><Settings className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("الحساب", "Account settings")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
           <Link href="/progress/gain" className="gc-list-row"><Sparkles className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">Gain Mode</span><span className="gc-mini-badge">GOAL</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
-          <Link href="/progress/body" className="gc-list-row"><Scale className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">الجسم والوزن</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
-          <Link href="/split/personal" className="gc-list-row"><Dumbbell className="h-4 w-4 text-neutral-400" /><span className="min-w-0 flex-1 font-bold">جدول التمرين</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
+          <Link href="/progress/body" className="gc-list-row"><Scale className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("الجسم والوزن", "Body & weight")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
+          <Link href="/split/personal" className="gc-list-row"><Dumbbell className="h-4 w-4 text-neutral-400" /><span className="min-w-0 flex-1 font-bold">{t("جدول التمرين", "Training split")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
         </section>
 
         <section>
-          <h3 className="mb-2 px-1 text-sm font-black">التطبيق</h3>
+          <h3 className="mb-2 px-1 text-sm font-black">{t("التطبيق", "App")}</h3>
           <div className="gc-list-panel"><LanguageSwitcher variant="row" /><ThemeSwitcher variant="row" /></div>
         </section>
       </PageContainer>
