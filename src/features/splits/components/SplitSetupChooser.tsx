@@ -1,11 +1,12 @@
 "use client";
 
-import { getLocalizedErrorMessage } from "@/lib/localization";
+import { getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
 import { useLanguage } from "@/contexts/language-context";
 import { useState } from "react";
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   Dumbbell,
   FileUp,
   LayoutTemplate,
@@ -14,6 +15,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
+import {
+  BEBA_SPLIT_LOWER_A_EXERCISES,
+  BEBA_SPLIT_LOWER_B_EXERCISES,
+  BEBA_SPLIT_UPPER_EXERCISES,
+} from "../constants/beba-split";
 import type { StarterPlanKey } from "../types";
 import { STARTER_PLANS } from "../constants/starter-plans";
 import { applySplitTemplate } from "../services/split.service";
@@ -30,8 +37,17 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   const ar = language === "ar";
   const [starterOpen, setStarterOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [bebaPreviewOpen, setBebaPreviewOpen] = useState(false);
+  const [bebaPreviewTab, setBebaPreviewTab] = useState<"lower_a" | "upper" | "lower_b">("lower_a");
   const [busyKey, setBusyKey] = useState<StarterPlanKey | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const bebaTabs = [
+    { key: "lower_a" as const, title: "Lower A", exercises: BEBA_SPLIT_LOWER_A_EXERCISES },
+    { key: "upper" as const, title: "Upper A/B", exercises: BEBA_SPLIT_UPPER_EXERCISES },
+    { key: "lower_b" as const, title: "Lower B", exercises: BEBA_SPLIT_LOWER_B_EXERCISES },
+  ];
+  const activeBebaTab = bebaTabs.find((tab) => tab.key === bebaPreviewTab) ?? bebaTabs[0];
 
   const bebaPlan = STARTERS.find((plan) => plan.key === "beba_split_4") ?? STARTERS[0];
   const gainPlan = STARTERS.find((plan) => plan.recommendedForGain) ?? STARTERS[0];
@@ -94,17 +110,61 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            disabled={Boolean(busyKey)}
-            onClick={() => void apply("beba_split_4")}
-            className="gc-primary-button mt-4 w-full"
-          >
-            {busyKey === "beba_split_4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
-            {busyKey === "beba_split_4"
-              ? ar ? "بنجهز بيبه سبليت…" : "Preparing Beba Split…"
-              : ar ? "طبّق بيبه سبليت" : "Apply Beba Split"}
-          </button>
+          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+            <button
+              type="button"
+              disabled={Boolean(busyKey)}
+              onClick={() => void apply("beba_split_4")}
+              className="gc-primary-button w-full"
+            >
+              {busyKey === "beba_split_4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
+              {busyKey === "beba_split_4"
+                ? ar ? "بنجهز بيبه سبليت…" : "Preparing Beba Split…"
+                : ar ? "طبّق بيبه سبليت" : "Apply Beba Split"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBebaPreviewOpen((value) => !value)}
+              className="gc-secondary-button px-3"
+              aria-expanded={bebaPreviewOpen}
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${bebaPreviewOpen ? "rotate-180" : ""}`} />
+              {ar ? "معاينة التمارين" : "Preview"}
+            </button>
+          </div>
+          {bebaPreviewOpen ? (
+            <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-soft)] p-1">
+                {bebaTabs.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setBebaPreviewTab(tab.key)}
+                    className={`rounded-lg px-2 py-1.5 text-[11px] font-black transition ${
+                      tab.key === bebaPreviewTab
+                        ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                        : "text-[var(--muted-strong)]"
+                    }`}
+                  >
+                    {tab.title} · {tab.exercises.length}
+                  </button>
+                ))}
+              </div>
+              <ul className="gc-beba-preview-list">
+                {activeBebaTab.exercises.map((exercise) => (
+                  <li key={exercise.name} className="gc-beba-preview-row">
+                    <ExercisePhoto name={exercise.name} muscle={exercise.primaryMuscle} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <strong className="block truncate text-xs font-extrabold">{translateExerciseName(exercise.name, language)}</strong>
+                      <span className="block truncate text-[10px] font-semibold text-neutral-500">
+                        {muscleLabel(exercise.primaryMuscle, language)} · {exercise.sets} {ar ? (exercise.sets === 1 ? "سِت" : "سِتات") : (exercise.sets === 1 ? "set" : "sets")} · {exercise.repsMin}–{exercise.repsMax}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         <div className="gc-plan-recommended mt-3">

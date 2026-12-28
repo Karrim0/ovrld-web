@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpLeft, BellRing, Flame, Scale, Sparkles, Utensils } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
+import { STORAGE_KEYS } from "@/config/storage";
 import { formatWeight } from "@/lib/utils/format";
 import type { UUID } from "@/types";
 import { SmartProcessLoop } from "@/features/dashboard/components/SmartProcessLoop";
@@ -13,6 +14,17 @@ import type { GainModeSnapshot } from "../types";
 export function GainModeHomeCard({ userId }: { userId: UUID }) {
   const { language, t } = useLanguage();
   const [snapshot, setSnapshot] = useState<GainModeSnapshot | null | undefined>(undefined);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setRefreshTick((tick) => tick + 1);
+    window.addEventListener(STORAGE_KEYS.nutritionUpdatedEvent, bump);
+    window.addEventListener(STORAGE_KEYS.bodyUpdatedEvent, bump);
+    return () => {
+      window.removeEventListener(STORAGE_KEYS.nutritionUpdatedEvent, bump);
+      window.removeEventListener(STORAGE_KEYS.bodyUpdatedEvent, bump);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -20,7 +32,7 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
       .then((next) => { if (active) setSnapshot(next); })
       .catch(() => { if (active) setSnapshot(null); });
     return () => { active = false; };
-  }, [language, userId]);
+  }, [language, refreshTick, userId]);
 
   if (snapshot === undefined) return <div className="h-32 animate-pulse rounded-[18px] border border-[var(--border)] bg-[var(--surface-elevated)]" />;
   if (!snapshot) return <SmartProcessLoop userId={userId} />;

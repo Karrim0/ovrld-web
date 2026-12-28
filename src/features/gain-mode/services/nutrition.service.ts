@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { STORAGE_KEYS } from "@/config/storage";
 import { addDaysToDate, getTodayISODate, toISODateOnly } from "@/lib/dates";
 import type { ISODateOnlyString, UUID } from "@/types";
 import type {
@@ -197,6 +198,118 @@ export async function addGainNutritionEntry(
     .single();
   if (fallback.error) throw new Error(fallback.error.message);
   return mapEntry(fallback.data as NutritionRow);
+}
+
+export interface UpdateGainNutritionEntryInput {
+  label?: string;
+  caloriesKcal: number;
+  proteinGrams: number;
+}
+
+export async function updateGainNutritionEntry(
+  userId: UUID,
+  entryId: UUID,
+  input: UpdateGainNutritionEntryInput,
+): Promise<GainNutritionEntry> {
+  const caloriesKcal = Math.round(input.caloriesKcal);
+  const proteinGrams = Math.round(input.proteinGrams * 10) / 10;
+  if (!Number.isFinite(caloriesKcal) || caloriesKcal < 0 || caloriesKcal > 5000) {
+    throw new Error("راجع سعرات الوجبة.");
+  }
+  if (!Number.isFinite(proteinGrams) || proteinGrams < 0 || proteinGrams > 300) {
+    throw new Error("راجع بروتين الوجبة.");
+  }
+  if (caloriesKcal === 0 && proteinGrams === 0) {
+    throw new Error("سجّل سعرات أو بروتين على الأقل.");
+  }
+
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("gain_nutrition_entries")
+    .update({
+      label: input.label?.trim().slice(0, 80) ?? "",
+      calories_kcal: caloriesKcal,
+      protein_grams: proteinGrams,
+    })
+    .eq("id", entryId)
+    .eq("user_id", userId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return mapEntry(data as NutritionRow);
+}
+
+export async function repeatNutritionDay(
+  userId: UUID,
+  sourceDate: ISODateOnlyString,
+  targetDate: ISODateOnlyString,
+): Promise<number> {
+  if (targetDate > getTodayISODate()) {
+    throw new Error("مينفعش تسجّل أكل في تاريخ مستقبلي.");
+  }
+  const sourceEntries = await fetchGainNutritionRange(userId, sourceDate, sourceDate);
+  if (sourceEntries.length === 0) {
+    throw new Error("مفيش وجبات مسجلة في يوم إمبارح عشان تتكرر.");
+  }
+  const ordered = [...sourceEntries].reverse();
+  for (const entry of ordered) {
+    await addGainNutritionEntry(userId, {
+      loggedOn: targetDate,
+      label: entry.label,
+      caloriesKcal: entry.caloriesKcal,
+      proteinGrams: entry.proteinGrams,
+      source: entry.source,
+    });
+  }
+  return ordered.length;
+}
+
+export interface LocalNutritionTargets {
+  calorieTargetKcal: number | null;
+  proteinTargetGrams: number | null;
+}
+
+export function readLocalNutritionTargets(userId: UUID): LocalNutritionTargets {
+  if (typeof window === "undefined") {
+    return { calorieTargetKcal: null, proteinTargetGrams: null };
+  }
+  try {
+    const raw = window.localStorage.getItem(`${STORAGE_KEYS.nutritionTargetsPrefix}:${userId}`);
+    if (!raw) return { calorieTargetKcal: null, proteinTargetGrams: null };
+    const parsed = JSON.parse(raw) as Partial<LocalNutritionTargets>;
+    const calorieTargetKcal =
+      typeof parsed.calorieTargetKcal === "number" && Number.isFinite(parsed.calorieTargetKcal)
+        ? parsed.calorieTargetKcal
+        : null;
+    const proteinTargetGrams =
+      typeof parsed.proteinTargetGrams === "number" && Number.isFinite(parsed.proteinTargetGrams)
+        ? parsed.proteinTargetGrams
+        : null;
+    return { calorieTargetKcal, proteinTargetGrams };
+  } catch {
+    return { calorieTargetKcal: null, proteinTargetGrams: null };
+  }
+}
+
+export function saveLocalNutritionTargets(
+  userId: UUID,
+  calorieTargetKcal: number | null,
+  proteinTargetGrams: number | null,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${STORAGE_KEYS.nutritionTargetsPrefix}:${userId}`,
+      JSON.stringify({ calorieTargetKcal, proteinTargetGrams }),
+    );
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function notifyNutritionUpdated(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(STORAGE_KEYS.nutritionUpdatedEvent));
 }
 
 export async function deleteGainNutritionEntry(userId: UUID, entryId: UUID): Promise<void> {

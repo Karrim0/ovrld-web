@@ -67,6 +67,13 @@ const INTERNAL_AR_TO_EN: Readonly<Record<string, string>> = {
   "مينفعش الجدول يبقى فيه أكتر من يومين راحة ورا بعض.": "The plan cannot have more than 2 consecutive rest days.",
   "معرفناش نقرا الجدول.": "Could not parse the workout plan.",
   "معرفناش نأكد الطلب. ممكن يكون اللينك انتهت صلاحيته.": "Could not verify the request. The link may have expired.",
+  "مفيش وجبات مسجلة في يوم إمبارح عشان تتكرر.": "No meals logged yesterday to repeat.",
+  "راجع بروتين الوجبة.": "Check the meal protein value.",
+  "سجّل سعرات أو بروتين على الأقل.": "Enter calories or protein at least.",
+  "اكتب اسم للوجبة المحفوظة.": "Enter a name for the saved meal.",
+  "مينفعش تسجّل وجبة في تاريخ مستقبلي.": "You cannot log a meal for a future date.",
+  "راجع الوزن.": "Check the weight value.",
+  "راجع القياسات.": "Check the body measurements.",
 };
 
 export function getLocalizedErrorMessage(

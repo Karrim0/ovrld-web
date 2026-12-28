@@ -34,6 +34,10 @@ export const STORAGE_KEYS = {
   splitModeChangedEvent: `${CURRENT_STORAGE_PREFIX}split-mode-changed`,
   splitUpdatedEvent: `${CURRENT_STORAGE_PREFIX}split-updated`,
   bebaSplitPromptSeenPrefix: `${CURRENT_STORAGE_PREFIX}beba-split-prompt-seen`,
+  nutritionTargetsPrefix: `${CURRENT_STORAGE_PREFIX}nutrition-targets`,
+  nutritionUpdatedEvent: `${CURRENT_STORAGE_PREFIX}nutrition-updated`,
+  bodyUpdatedEvent: `${CURRENT_STORAGE_PREFIX}body-updated`,
+  exerciseNotePrefix: `${CURRENT_STORAGE_PREFIX}exercise-note`,
 } as const;
 
 export const LANGUAGE_COOKIE_KEY = "ovrld_language";

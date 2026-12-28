@@ -15,7 +15,7 @@ function subscribe(callback: () => void) {
   };
 }
 
-function getSnapshot(): SplitScheduleMode {
+export function readSplitScheduleMode(): SplitScheduleMode {
   if (typeof window === "undefined") return "rotating";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEYS.splitScheduleMode);
@@ -23,6 +23,10 @@ function getSnapshot(): SplitScheduleMode {
   } catch {
     return "rotating";
   }
+}
+
+function getSnapshot(): SplitScheduleMode {
+  return readSplitScheduleMode();
 }
 
 function getServerSnapshot(): SplitScheduleMode {

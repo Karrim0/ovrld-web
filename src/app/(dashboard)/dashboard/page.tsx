@@ -25,7 +25,7 @@ export default async function DashboardPage() {
       <DashboardHeader title={`أهلاً، ${displayName}`} titleEn={`Hi, ${displayName}`} />
       <PageContainer className="space-y-5 pb-8 pt-4">
         <TodaysWorkoutClient userId={user.id} compact />
-        <HomeLogDataAction compact />
+        <HomeLogDataAction userId={user.id} compact />
         <GainModeHomeCard userId={user.id} />
         <PersonalSplitOverviewClient userId={user.id} compact />
       </PageContainer>

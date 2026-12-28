@@ -9,6 +9,7 @@ import {
   deleteGainSavedMeal,
   fetchGainSavedMeals,
   logGainSavedMeal,
+  notifyNutritionUpdated,
   saveGainMeal,
 } from "../services/nutrition.service";
 import type { GainSavedMeal } from "../types";
@@ -72,6 +73,7 @@ export function GainAiFoodLogger({
     setError(null); setMessage(null); setBusy(true);
     try {
       await logGainSavedMeal(meal.id, loggedOn);
+      notifyNutritionUpdated();
       setMessage(t("الوجبة المحفوظة اتسجلت لليوم المختار.", "Saved meal logged for the selected date."));
       await Promise.all([refreshSavedMeals(), Promise.resolve(onLogged())]);
     } catch (caught) {

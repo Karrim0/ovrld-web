@@ -17,6 +17,8 @@ import {
   ArrowUp,
   Check,
   ChevronLeft,
+  Disc3,
+  Flame,
   GripVertical,
   History,
   List,
@@ -56,6 +58,7 @@ import { useActiveWorkout } from "../hooks/use-active-workout";
 import { usePreviousPerformances } from "../hooks/use-previous-performance";
 import {
   addExerciseToWorkout,
+  addWorkoutSet,
   cancelWorkoutSession,
   finishWorkoutSession,
   removeRemainingWorkoutExercise,
@@ -70,6 +73,9 @@ import {
 import { SessionElapsedTime } from "./SessionElapsedTime";
 import { getSafeWorkoutDurationSeconds, isHistoricalWorkoutDate, isStaleWorkoutSession } from "../utils/session-time";
 import { getSessionWorkoutMetrics } from "../utils/workout-metrics";
+import { generateWarmupSets } from "../utils/gym-tools";
+import { ExerciseSetupNoteBar } from "./ExerciseSetupNoteBar";
+import { PlateCalculatorModal } from "./PlateCalculatorModal";
 
 type GymPhase = "overview" | "ready" | "logging" | "post";
 
@@ -274,6 +280,7 @@ export function ActiveWorkoutClient() {
   const [draggingExerciseId, setDraggingExerciseId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resumingStale, setResumingStale] = useState(false);
+  const [showPlateCalc, setShowPlateCalc] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const initializedSession = useRef<string | null>(null);
   const preparedSet = useRef<string | null>(null);
@@ -1028,6 +1035,8 @@ export function ActiveWorkoutClient() {
             {progressionSuggestion ? <span className="gc-gym-context-next">{ar ? "التالي" : "Next"}: {progressionSuggestion.label}</span> : null}
           </div>
 
+          <ExerciseSetupNoteBar exerciseId={currentExercise.exerciseId} />
+
           <div className="gc-gym-set-tabs" aria-label={ar ? "سِتات التمرين" : "Exercise sets"}>
             {currentExercise.sets.map((set, index) => {
               const isCurrent = activeSet?.id === set.id;
@@ -1093,6 +1102,47 @@ export function ActiveWorkoutClient() {
                 </div>
               </div>
 
+
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPlateCalc(true)}
+                  className="gc-gym-tool-chip"
+                >
+                  <Disc3 className="h-3.5 w-3.5" /> {ar ? "حاسبة الطارات" : "Plates"}
+                </button>
+                {!currentExercise.sets.some((set) => set.isWarmup) ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const target = Number(selectedWeight) || previousSets[0]?.weightKg || 0;
+                      const ramp = generateWarmupSets(target);
+                      void (async () => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                          for (const step of ramp) {
+                            await addWorkoutSet(currentExercise.id, {
+                              weightKg: step.weightKg,
+                              reps: step.reps,
+                              isWarmup: true,
+                            });
+                          }
+                          await reload({ silent: true });
+                        } catch (caught) {
+                          setError(getLocalizedErrorMessage(caught, language, "معرفناش نضيف سِتات الإحماء.", "Could not add warm-up sets."));
+                        } finally {
+                          setBusy(false);
+                        }
+                      })();
+                    }}
+                    className="gc-gym-tool-chip disabled:opacity-40"
+                  >
+                    <Flame className="h-3.5 w-3.5" /> {ar ? "+ إحماء (50% / 75%)" : "+ Warm-up"}
+                  </button>
+                ) : null}
+              </div>
 
               <button type="button" disabled={busy || selectedReps === ""} onClick={() => void logSet()} className="gc-primary-button gc-gym-log-button mt-3 w-full min-h-14 text-base disabled:opacity-40">
                 <Check className="h-5 w-5" /> {busy ? (ar ? "بنحفظ…" : "Saving…") : (ar ? "أكمل السِت" : "Complete Set")}
@@ -1345,6 +1395,13 @@ export function ActiveWorkoutClient() {
             </div>
           </section>
         </div>
+      ) : null}
+
+      {showPlateCalc ? (
+        <PlateCalculatorModal
+          targetWeightKg={Number(selectedWeight) || previousSet?.weightKg || 60}
+          onClose={() => setShowPlateCalc(false)}
+        />
       ) : null}
     </div>
   );

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { STORAGE_KEYS } from "@/config/storage";
 import { getTodayISODate } from "@/lib/dates";
 import type { UUID } from "@/types";
 import type { BodyGoal, BodyGoalType, BodyMeasurement, BodyProgressSnapshot } from "../types";
@@ -221,4 +222,19 @@ export async function updateBodyMeasurement(measurementId: UUID, input: UpdateBo
   }).eq("id", measurementId).select("*").single();
   if (error) throw new Error(error.message);
   return mapMeasurement(data as MeasurementRow);
+}
+
+export async function deleteBodyMeasurement(userId: UUID, measurementId: UUID): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("body_measurements")
+    .delete()
+    .eq("id", measurementId)
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}
+
+export function notifyBodyUpdated(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(STORAGE_KEYS.bodyUpdatedEvent));
 }

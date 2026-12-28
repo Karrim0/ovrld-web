@@ -11,6 +11,7 @@ import {
 } from "@/lib/dates";
 import { fetchPersonalRecords } from "@/features/personal-records/services/personal-record.service";
 import { fetchPersonalSplit } from "@/features/splits/services/split.service";
+import { readSplitScheduleMode } from "@/features/splits/hooks/use-split-schedule-mode";
 import { fetchWorkoutStreak } from "@/features/streaks/services/streak.service";
 import { fetchWorkoutHistory } from "@/features/workouts/services/workout-session.service";
 import type { MuscleGroup, UUID, WorkoutSet, WorkoutType } from "@/types";
@@ -103,6 +104,26 @@ export async function fetchAdherenceSummary(userId: UUID): Promise<AdherenceSumm
     .lte("schedule_date", todayISO);
   if (overrideError) throw new Error(overrideError.message);
 
+  const completedDates = new Set(history.map((session) => session.scheduledDate));
+  if (readSplitScheduleMode() === "rotating") {
+    const weeklyTarget = split.filter((day) => day.workoutType !== "rest").length;
+    const weekStartISO = toISODateOnly(weekStart);
+    const monthStartISO = toISODateOnly(monthStart);
+    const monthDays = Math.max(1, enumerateDateRange(monthStart, today).length);
+    const monthlyScheduled = weeklyTarget > 0 ? Math.max(1, Math.round((monthDays / 7) * weeklyTarget)) : 0;
+    const weeklyCompleted = [...completedDates].filter((date) => date >= weekStartISO && date <= todayISO).length;
+    const monthlyCompleted = [...completedDates].filter((date) => date >= monthStartISO && date <= todayISO).length;
+
+    return {
+      weekly: weeklyTarget > 0 ? Math.min(1, calculateWeeklyAdherence(weeklyTarget, weeklyCompleted) ?? 0) : null,
+      monthly: monthlyScheduled > 0 ? Math.min(1, calculateWeeklyAdherence(monthlyScheduled, monthlyCompleted) ?? 0) : null,
+      weeklyCompleted,
+      weeklyScheduled: weeklyTarget,
+      monthlyCompleted,
+      monthlyScheduled,
+    };
+  }
+
   const baseTypes = new Map(split.map((day) => [day.weekday, day.workoutType]));
   const overrideTypes = new Map(overrides.map((day) => [day.schedule_date, day.workout_type as WorkoutType]));
   const scheduledDates = enumerateDateRange(monthStart, today)
@@ -114,7 +135,6 @@ export async function fetchAdherenceSummary(userId: UUID): Promise<AdherenceSumm
     .map(toISODateOnly);
 
   const weeklyDates = scheduledDates.filter((date) => date >= toISODateOnly(weekStart));
-  const completedDates = new Set(history.map((session) => session.scheduledDate));
   const weeklyCompleted = countCompletedScheduledDates(completedDates, weeklyDates);
   const monthlyCompleted = countCompletedScheduledDates(completedDates, scheduledDates);
 

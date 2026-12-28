@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { addDaysToDate, enumerateDateRange, getTodayISODate, getWeekdayFromDate, parseISODateOnly, toISODateOnly } from "@/lib/dates";
 import type { AppLanguage } from "@/lib/localization";
 import { fetchPersonalSplit } from "@/features/splits/services/split.service";
+import { readSplitScheduleMode } from "@/features/splits/hooks/use-split-schedule-mode";
 import { fetchPlanAudit } from "@/features/splits/services/plan-audit.service";
 import { fetchProgressIntelligence } from "@/features/progress/services/progress-intelligence.service";
 import { fetchWorkoutHistory } from "@/features/workouts/services/workout-session.service";
@@ -75,6 +76,22 @@ async function fetchTrainingWindow(
   ]);
   if (overridesResult.error) throw new Error(overridesResult.error.message);
 
+  const completedDates = new Set(history
+    .filter((session) => session.scheduledDate >= startDate && session.scheduledDate <= endDate)
+    .map((session) => session.scheduledDate));
+
+  if (readSplitScheduleMode() === "rotating") {
+    const weeklyTarget = split.filter((day) => day.workoutType !== "rest").length;
+    const windowDays = Math.max(1, enumerateDateRange(parseISODateOnly(startDate), parseISODateOnly(endDate)).length);
+    const scheduled = weeklyTarget > 0 ? Math.max(1, Math.round((windowDays / 7) * weeklyTarget)) : 0;
+    const completed = completedDates.size;
+    return {
+      completed,
+      scheduled,
+      adherence: scheduled > 0 ? Math.min(1, completed / scheduled) : null,
+    };
+  }
+
   const baseTypes = new Map(split.map((day) => [day.weekday, day.workoutType]));
   const overrideTypes = new Map((overridesResult.data ?? []).map((day) => [day.schedule_date, day.workout_type as WorkoutType]));
   const scheduledDates = enumerateDateRange(parseISODateOnly(startDate), parseISODateOnly(endDate))
@@ -83,9 +100,6 @@ async function fetchTrainingWindow(
       return (overrideTypes.get(iso) ?? baseTypes.get(getWeekdayFromDate(date)) ?? "rest") !== "rest";
     })
     .map(toISODateOnly);
-  const completedDates = new Set(history
-    .filter((session) => session.scheduledDate >= startDate && session.scheduledDate <= endDate)
-    .map((session) => session.scheduledDate));
   const completed = scheduledDates.filter((date) => completedDates.has(date)).length;
   return { completed, scheduled: scheduledDates.length, adherence: scheduledDates.length > 0 ? completed / scheduledDates.length : null };
 }
