@@ -11,8 +11,9 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run lint && npm run build",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "verify:production-env": "node scripts/verify-production-env.mjs",
     "security:audit:production": "npm audit --omit=dev --audit-level=high",
     "security:audit:all": "npm audit --audit-level=high"
@@ -42,7 +43,8 @@
     "eslint-config-next": "16.2.12",
     "supabase": "^2.109.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   },
   "overrides": {
     "next": {

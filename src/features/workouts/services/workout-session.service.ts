@@ -425,7 +425,10 @@ export async function updateWorkoutSet(
   return updated;
 }
 
-export async function addWorkoutSet(workoutExerciseId: UUID): Promise<WorkoutSet> {
+export async function addWorkoutSet(
+  workoutExerciseId: UUID,
+  options?: { weightKg?: number | null; reps?: number | null; isWarmup?: boolean },
+): Promise<WorkoutSet> {
   const db = getOfflineDatabase();
   const sets = await db.workoutSets.where("workoutExerciseId").equals(workoutExerciseId).toArray();
   const now = new Date().toISOString();
@@ -433,9 +436,9 @@ export async function addWorkoutSet(workoutExerciseId: UUID): Promise<WorkoutSet
     id: generateClientId(),
     workoutExerciseId,
     setNumber: Math.max(0, ...sets.map((item) => item.setNumber)) + 1,
-    weightKg: null,
-    reps: null,
-    isWarmup: false,
+    weightKg: options?.weightKg ?? null,
+    reps: options?.reps ?? null,
+    isWarmup: options?.isWarmup ?? false,
     isCompleted: false,
     isPersonalRecord: false,
     notes: "",
