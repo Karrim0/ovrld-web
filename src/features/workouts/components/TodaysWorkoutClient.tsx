@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, Dumbbell, ListChecks, Play, Repeat, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
+import { STORAGE_KEYS } from "@/config/storage";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import {
   formatLocalizedDate,
   getLocalizedErrorMessage,
@@ -87,7 +89,12 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
+    const onSplitUpdated = () => void load();
+    window.addEventListener(STORAGE_KEYS.splitUpdatedEvent, onSplitUpdated);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(STORAGE_KEYS.splitUpdatedEvent, onSplitUpdated);
+    };
   }, [load]);
 
   const weekday = currentDate ? DAY_BY_JS_INDEX[new Date(`${currentDate}T12:00:00`).getDay()] : null;
@@ -323,7 +330,10 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                 <ol className="space-y-2">
                   {displayedExercises.map((item, index) => (
                     <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[0.055] text-xs font-bold">{index + 1}</span>
+                      <span className="relative shrink-0">
+                        <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
+                        <span className="gc-exercise-order-badge">{index + 1}</span>
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
                         <p className="mt-0.5 text-xs text-neutral-500">{t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)}</p>

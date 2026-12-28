@@ -32,6 +32,7 @@ import {
 import { WEEKDAYS_STARTING_SATURDAY } from "@/constants/schedule";
 import { fetchExerciseLibrary } from "@/features/exercises/services/exercise.service";
 import { CustomExerciseForm } from "@/features/exercises/components/CustomExerciseForm";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import { fetchLastCompletedSplitDayId } from "@/features/workouts/services/workout-session.service";
 import { getPlannedWorkoutMetrics } from "@/features/workouts/utils/workout-metrics";
 import { getTodayISODate, getWeekdayFromDate, parseISODateOnly } from "@/lib/dates";
@@ -158,11 +159,12 @@ interface ExerciseEditorProps {
   count: number;
   canEdit: boolean;
   alternatives: Exercise[];
+  allOtherExercises: Exercise[];
   onReload: () => Promise<void>;
   onError: (message: string) => void;
 }
 
-function ExerciseEditor({ item, index, count, canEdit, alternatives, onReload, onError }: ExerciseEditorProps) {
+function ExerciseEditor({ item, index, count, canEdit, alternatives, allOtherExercises, onReload, onError }: ExerciseEditorProps) {
   const { language, t } = useLanguage();
   const [sets, setSets] = useState(item.targetSets);
   const [min, setMin] = useState(item.targetRepsMin);
@@ -196,7 +198,10 @@ function ExerciseEditor({ item, index, count, canEdit, alternatives, onReload, o
   return (
     <li className="gc-split-exercise-card rounded-2xl p-3.5">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="gc-stat grid h-10 w-10 shrink-0 place-items-center p-0 text-sm font-bold">{index + 1}</span>
+        <div className="relative shrink-0">
+          <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
+          <span className="gc-exercise-order-badge">{index + 1}</span>
+        </div>
         <button type="button" onClick={() => canEdit && setEditing((value) => !value)} className="min-w-0 flex-1 text-start">
           <p className="truncate font-bold">{exerciseName}</p>
           <p className="mt-0.5 truncate text-xs text-neutral-500">
@@ -274,15 +279,28 @@ function ExerciseEditor({ item, index, count, canEdit, alternatives, onReload, o
               <Save className="h-4 w-4" /> {t("احفظ الأهداف", "Save targets")}
             </button>
           </div>
-          {alternatives.length ? (
+          {alternatives.length || allOtherExercises.length ? (
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">{t("بديل لنفس العضلة", "Same-muscle alternative")}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">{t("بدّل التمرين بأي تمرين تاني", "Swap with another exercise")}</p>
               <div className="mt-2 flex gap-2">
                 <select value={replacementId} onChange={(event) => setReplacementId(event.target.value)} className="gc-input min-w-0 flex-1 text-sm">
                   <option value="">{t("اختار بديل…", "Choose alternative…")}</option>
-                  {alternatives.map((exercise) => (
-                    <option key={exercise.id} value={exercise.id}>{translateExerciseName(exercise.name, language)}</option>
-                  ))}
+                  {alternatives.length ? (
+                    <optgroup label={t("نفس العضلة", "Same muscle")}>
+                      {alternatives.map((exercise) => (
+                        <option key={exercise.id} value={exercise.id}>{translateExerciseName(exercise.name, language)}</option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {allOtherExercises.length ? (
+                    <optgroup label={t("كل التمارين", "All exercises")}>
+                      {allOtherExercises.map((exercise) => (
+                        <option key={exercise.id} value={exercise.id}>
+                          {translateExerciseName(exercise.name, language)} · {muscleLabel(exercise.primaryMuscle, language)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
                 </select>
                 <button
                   type="button"
@@ -295,8 +313,8 @@ function ExerciseEditor({ item, index, count, canEdit, alternatives, onReload, o
               </div>
               <p className="mt-1.5 text-[10px] leading-4 text-neutral-600">
                 {t(
-                  "بنحافظ على السِتات والعدات، والبدائل المعروضة لنفس العضلة الأساسية عشان هدف الخطة مايتغيرش.",
-                  "Sets and rep targets stay the same, and alternatives match the same primary muscle.",
+                  "بنحافظ على السِتات والعدات، وتقدر تبدّل مع نفس العضلة أو أي تمرين من المكتبة.",
+                  "Sets and rep targets stay the same; swap with the same muscle or any exercise in the library.",
                 )}
               </p>
             </div>
@@ -1115,6 +1133,12 @@ export function SplitManager({ userId }: SplitManagerProps) {
                     alternatives={library.filter(
                       (exercise) =>
                         exercise.primaryMuscle === item.exercise.primaryMuscle &&
+                        exercise.id !== item.exerciseId &&
+                        !selectedBase.exercises.some((saved) => saved.exerciseId === exercise.id),
+                    )}
+                    allOtherExercises={library.filter(
+                      (exercise) =>
+                        exercise.primaryMuscle !== item.exercise.primaryMuscle &&
                         exercise.id !== item.exerciseId &&
                         !selectedBase.exercises.some((saved) => saved.exerciseId === exercise.id),
                     )}

@@ -315,14 +315,16 @@ export function OnboardingWizard({
               ) : null}
               {matchingPlans.map((plan) => {
                 const active = readyPlanKey === plan.key;
+                const featured = Boolean(plan.featured);
                 const recommended = Boolean(plan.recommendedForGain && goal && isGainPlanCompatibleGoal(goal));
                 return (
-                  <button key={plan.key} type="button" onClick={() => { setReadyPlanKey(plan.key); setError(null); }} className={`gc-ready-plan-row ${recommended ? "gc-ready-plan-row-recommended" : ""} ${active ? "ring-1 ring-[var(--accent)]" : ""}`}>
+                  <button key={plan.key} type="button" onClick={() => { setReadyPlanKey(plan.key); setError(null); }} className={`gc-ready-plan-row ${featured || recommended ? "gc-ready-plan-row-recommended" : ""} ${active ? "ring-1 ring-[var(--accent)]" : ""}`}>
                     <span className="gc-ready-plan-days"><strong>{plan.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
                     <span className="min-w-0 flex-1 text-start">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <strong className="text-sm">{ar ? plan.titleAr : plan.titleEn}</strong>
-                        {recommended ? <span className="gc-plan-recommended-badge">{ar ? "مقترح" : "Recommended"}</span> : null}
+                        {featured ? <span className="gc-beba-pill">{ar ? "مقترح" : "Featured"}</span> : null}
+                        {recommended ? <span className="gc-plan-recommended-badge">{ar ? "مقترح لـ Gain" : "Gain pick"}</span> : null}
                         {plan.womenFocused ? <span className="gc-plan-women-badge">{ar ? "موجّه للبنات" : "Women-focused"}</span> : null}
                       </span>
                       <small className="mt-1 block text-xs leading-5 text-neutral-500">

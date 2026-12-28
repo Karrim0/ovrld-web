@@ -41,6 +41,7 @@ import { useRestTimer } from "@/contexts/rest-timer-context";
 import { useLanguage } from "@/contexts/language-context";
 import { fetchExerciseLibrary } from "@/features/exercises/services/exercise.service";
 import { CustomExerciseForm } from "@/features/exercises/components/CustomExerciseForm";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import {
   addSplitExercise,
   fetchPersonalSplit,
@@ -947,8 +948,11 @@ export function ActiveWorkoutClient() {
                 >
                   {queueEditing ? <GripVertical className="h-4 w-4 shrink-0 text-neutral-600" /> : null}
                   <button type="button" onClick={() => selectExercise(index)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
-                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-black ${done ? "bg-emerald-400 text-[#11131a]" : "bg-white/[0.05] text-neutral-300"}`}>
-                      {done ? <Check className="h-4 w-4" /> : index + 1}
+                    <span className="relative shrink-0">
+                      <ExercisePhoto name={exercise.exercise.name} muscle={exercise.exercise.primaryMuscle} size="sm" expandable={false} />
+                      <span className={`gc-exercise-order-badge ${done ? "gc-exercise-order-badge-done" : ""}`}>
+                        {done ? <Check className="h-2.5 w-2.5" /> : index + 1}
+                      </span>
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-black">{translateExerciseName(exercise.exercise.name, language)}</span>
@@ -997,7 +1001,13 @@ export function ActiveWorkoutClient() {
         </section>
       ) : (
         <section className="space-y-3">
-          <div className="gc-gym-exercise-head">
+          <div className="gc-gym-exercise-head flex items-center gap-3.5">
+            <ExercisePhoto
+              name={currentExercise.exercise.name}
+              muscle={currentExercise.exercise.primaryMuscle}
+              size="lg"
+              expandable
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-[10px] font-bold text-neutral-500">
                 <span>{ar ? "تمرين" : "Exercise"} {currentIndex + 1}/{session.exercises.length}</span>

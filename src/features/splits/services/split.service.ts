@@ -4,7 +4,9 @@ import type { Exercise, ISODateOnlyString, SplitExercise, UUID } from "@/types";
 import { cachePersonalSplit, getCachedPersonalSplit } from "@/lib/offline";
 import { addDaysToDate, getTrainingWeekStart, parseISODateOnly, toISODateOnly } from "@/lib/dates";
 import { mapExercise } from "@/features/exercises/services/exercise.service";
+import { STORAGE_KEYS } from "@/config/storage";
 import type { AppLanguage } from "@/lib/localization/runtime";
+import { BEBA_SPLIT_KEY, BEBA_SPLIT_PLAN } from "../constants/beba-split";
 import { buildReorderedAllDayIds, getOrderedSplitDays } from "../utils/rotation";
 import type {
   ImportedPlan,
@@ -213,11 +215,23 @@ export async function swapWeeklyScheduleDays(
 }
 
 export async function applySplitTemplate(templateKey: StarterPlanKey): Promise<void> {
+  if (templateKey === BEBA_SPLIT_KEY) {
+    await applyImportedSplit(BEBA_SPLIT_PLAN);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(STORAGE_KEYS.splitUpdatedEvent));
+    }
+    return;
+  }
+
   const supabase = createClient();
   const { error } = templateKey === "gain_glutes_4"
     ? await supabase.rpc("apply_gain_glutes_plan")
     : await supabase.rpc("apply_split_template", { target_template_key: templateKey });
   if (error) throw new Error(error.message);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(STORAGE_KEYS.splitUpdatedEvent));
+  }
 }
 
 export async function applyImportedSplit(plan: ImportedPlan): Promise<void> {

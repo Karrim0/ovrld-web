@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Activity, ArrowLeft, CalendarDays, Dumbbell, Flame, Heart, Moon, PencilLine, Repeat, Shield, Target, Zap } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
+import { STORAGE_KEYS } from "@/config/storage";
 import { fetchEffectiveWeekSchedule, fetchPersonalSplit } from "@/features/splits/services/split.service";
 import { useSplitScheduleMode } from "@/features/splits/hooks/use-split-schedule-mode";
 import { resolveRotatingSplit } from "@/features/splits/utils/rotation";
@@ -32,7 +33,14 @@ export function PersonalSplitOverviewClient({ userId, compact = false }: { userI
   const [baseDays, setBaseDays] = useState<SplitDayWithDetails[]>([]);
   const [lastCompletedSplitDayId, setLastCompletedSplitDayId] = useState<UUID | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [refreshTick, setRefreshTick] = useState(0);
   const today = useSyncExternalStore(subscribeToDate, getBrowserDate, getServerDate);
+
+  useEffect(() => {
+    const onSplitUpdated = () => setRefreshTick((tick) => tick + 1);
+    window.addEventListener(STORAGE_KEYS.splitUpdatedEvent, onSplitUpdated);
+    return () => window.removeEventListener(STORAGE_KEYS.splitUpdatedEvent, onSplitUpdated);
+  }, []);
 
   useEffect(() => {
     if (!today) return;
@@ -54,7 +62,7 @@ export function PersonalSplitOverviewClient({ userId, compact = false }: { userI
 
     void load.catch(() => { if (active) setStatus("error"); });
     return () => { active = false; };
-  }, [mode, today, userId]);
+  }, [mode, refreshTick, today, userId]);
 
   const orderedWeekDays = useMemo(() => [...weekDays].sort((a, b) => a.scheduleDate.localeCompare(b.scheduleDate)), [weekDays]);
   const rotation = useMemo(() => resolveRotatingSplit(baseDays, lastCompletedSplitDayId), [baseDays, lastCompletedSplitDayId]);

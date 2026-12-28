@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, Save, ShieldAlert } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import { getLocalizedErrorMessage, translateExerciseName } from "@/lib/localization";
 import { useActiveWorkout } from "../hooks/use-active-workout";
 import { usePreviousPerformances } from "../hooks/use-previous-performance";
@@ -175,7 +176,14 @@ export function QuickWorkoutLogClient() {
           const previous = performances[exercise.exerciseId]?.sets ?? [];
           const saved = savedExerciseIds.has(exercise.id);
           return <section key={exercise.id} className={`gc-quick-workout-exercise ${saved ? "ring-1 ring-emerald-300/15" : ""}`}>
-            <div className="flex items-start gap-3"><span className="gc-quick-workout-index">{exerciseIndex + 1}</span><div className="min-w-0 flex-1"><h2 className="truncate text-sm font-black">{translateExerciseName(exercise.exercise.name, language)}</h2><p className="mt-0.5 text-[11px] font-semibold text-neutral-500">{exercise.targetRepsMin}–{exercise.targetRepsMax} {ar ? "عدات" : "reps"}</p></div>{saved ? <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-300"><Check className="h-3.5 w-3.5" /> {ar ? "محفوظ" : "Saved"}</span> : null}</div>
+            <div className="flex items-start gap-3">
+              <span className="relative shrink-0">
+                <ExercisePhoto name={exercise.exercise.name} muscle={exercise.exercise.primaryMuscle} size="sm" />
+                <span className="gc-exercise-order-badge">{exerciseIndex + 1}</span>
+              </span>
+              <div className="min-w-0 flex-1"><h2 className="truncate text-sm font-black">{translateExerciseName(exercise.exercise.name, language)}</h2><p className="mt-0.5 text-[11px] font-semibold text-neutral-500">{exercise.targetRepsMin}–{exercise.targetRepsMax} {ar ? "عدات" : "reps"}</p></div>
+              {saved ? <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-300"><Check className="h-3.5 w-3.5" /> {ar ? "محفوظ" : "Saved"}</span> : null}
+            </div>
             <div className="mt-3 space-y-1.5">{exercise.sets.map((set, setIndex) => { const last = previous[setIndex]; return <div key={set.id} className="gc-quick-workout-set"><span className="gc-quick-workout-set-number">{set.setNumber}</span><label className="min-w-0 flex-1"><span>{ar ? "كجم" : "kg"}</span><input name={`weight:${set.id}`} type="number" inputMode="decimal" min="0" step="any" defaultValue={set.weightKg ?? last?.weightKg ?? ""} className="gc-quick-workout-input" /></label><label className="min-w-0 flex-1"><span>{ar ? "عدات" : "reps"}</span><input name={`reps:${set.id}`} type="number" inputMode="numeric" min="0" step="1" defaultValue={set.reps ?? last?.reps ?? ""} className="gc-quick-workout-input" /></label></div>; })}</div>
             <button type="button" disabled={busyExerciseId === exercise.id || finishing} onClick={() => void saveExercise(exerciseIndex)} className={`mt-3 w-full min-h-10 ${saved ? "gc-secondary-button" : "gc-primary-button"} disabled:opacity-50`}><Save className="h-4 w-4" />{busyExerciseId === exercise.id ? (ar ? "بنحفظ…" : "Saving…") : saved ? (ar ? "حدّث التمرين" : "Update exercise") : (ar ? "احفظ التمرين" : "Save exercise")}</button>
           </section>;

@@ -32,6 +32,8 @@ export const STORAGE_KEYS = {
   legacySyncQueueChangedEvent: `${LEGACY_STORAGE_PREFIX}sync-queue-changed`,
   splitScheduleMode: `${CURRENT_STORAGE_PREFIX}split-schedule-mode`,
   splitModeChangedEvent: `${CURRENT_STORAGE_PREFIX}split-mode-changed`,
+  splitUpdatedEvent: `${CURRENT_STORAGE_PREFIX}split-updated`,
+  bebaSplitPromptSeenPrefix: `${CURRENT_STORAGE_PREFIX}beba-split-prompt-seen`,
 } as const;
 
 export const LANGUAGE_COOKIE_KEY = "ovrld_language";

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { formatDuration } from "@/lib/utils/format";
 import { useLanguage } from "@/contexts/language-context";
+import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import { formatLocalizedDate, getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
 import type { UUID, WorkoutSet } from "@/types";
 import type { PreviousPerformanceMap, WorkoutSessionWithDetails } from "../types";
@@ -198,11 +199,14 @@ export function WorkoutDetailsClient({ sessionId }: { sessionId: UUID }) {
         return (
           <section key={item.id} className="gc-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-bold">{translateExerciseName(item.exercise.name, language)}</h3>
-                <p className="mt-0.5 text-xs capitalize text-neutral-500">
-                  {muscleLabel(item.exercise.primaryMuscle, language)}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
+                <div className="min-w-0">
+                  <h3 className="truncate font-bold">{translateExerciseName(item.exercise.name, language)}</h3>
+                  <p className="mt-0.5 text-xs capitalize text-neutral-500">
+                    {muscleLabel(item.exercise.primaryMuscle, language)}
+                  </p>
+                </div>
               </div>
               {comparison ? (
                 <span

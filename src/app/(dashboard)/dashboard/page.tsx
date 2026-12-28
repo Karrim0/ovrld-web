@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PersonalSplitOverviewClient } from "@/features/dashboard/components/PersonalSplitOverviewClient";
 import { HomeLogDataAction } from "@/features/dashboard/components/HomeLogDataAction";
 import { GainModeHomeCard } from "@/features/gain-mode/components/GainModeHomeCard";
+import { BebaSplitPromptModal } from "@/features/splits/components/BebaSplitPromptModal";
 import { TodaysWorkoutClient } from "@/features/workouts/components/TodaysWorkoutClient";
 import { getServerI18n } from "@/lib/localization/server";
 
@@ -28,6 +29,7 @@ export default async function DashboardPage() {
         <GainModeHomeCard userId={user.id} />
         <PersonalSplitOverviewClient userId={user.id} compact />
       </PageContainer>
+      <BebaSplitPromptModal userId={user.id} />
     </>
   );
 }
