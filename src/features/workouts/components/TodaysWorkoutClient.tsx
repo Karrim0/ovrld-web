@@ -12,6 +12,7 @@ import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-g
 import {
   formatLocalizedDate,
   getLocalizedErrorMessage,
+  setsLabel,
   translateExerciseName,
   translateWorkoutLabel,
   weekdayLabel,
@@ -200,7 +201,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
   }
 
   if (isLoading || !currentDate || !weekday) {
-    return <div className="h-48 animate-pulse rounded-[20px] border border-white/[0.06] bg-white/[0.035]" />;
+    return <div className="h-48 animate-pulse rounded-[20px] border border-[var(--border)] bg-[var(--surface-soft)]" />;
   }
 
   if (activeSession) {
@@ -230,7 +231,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
               </p>
             </div>
           </div>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface-soft)]">
             <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${totalSets > 0 ? (completedSets / totalSets) * 100 : 0}%` }} />
           </div>
           <div className="gc-home-train-actions mt-4">
@@ -256,7 +257,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
             ? t("تاريخها الأصلي هيفضل محفوظ. افتحها وكمّل من دلوقتي أو انهي الجلسة.", "Its original date stays preserved. Resume it from now or end the session.")
             : t(`خلصت ${completedSets} من ${totalSets} سِتات.`, `${completedSets} of ${totalSets} sets completed.`)}
         </p>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[0.06]">
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
           <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${totalSets > 0 ? (completedSets / totalSets) * 100 : 0}%` }} />
         </div>
         <Link href={`/workout/active?session=${activeSession.id}`} className="gc-primary-button mt-5 w-full sm:w-auto">
@@ -404,16 +405,16 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                   {displayedExercises.map((item, index) => {
                     const hint = getExerciseEffortHint(item.exercise.name, item.targetSets);
                     return (
-                    <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
+                    <li key={item.id} className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                       <span className="relative shrink-0">
                         <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
                         <span className="gc-exercise-order-badge">{index + 1}</span>
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
-                        <p className="mt-0.5 text-xs text-neutral-500">
-                          {t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)} ·{" "}
-                          <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+                        <p className="mt-0.5 text-xs text-[var(--muted)]">
+                          {setsLabel(item.targetSets, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{item.targetRepsMin}–{item.targetRepsMax}</bdi> {t("عدات", "reps")} ·{" "}
+                          <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
                             {t(hint.badgeAr, hint.badgeEn)}
                           </span>
                         </p>
@@ -474,12 +475,17 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                   : weekdayLabel(selectedWeekday, language)}
               </p>
               <h2 className="mt-0.5 truncate text-2xl font-black tracking-[-0.03em]">{title}</h2>
-              <p className="mt-0.5 text-xs font-semibold text-neutral-500">
+              <p className="mt-0.5 text-xs font-semibold text-[var(--muted)]">
                 {isRest
                   ? t("يوم استشفاء وراحة", "Recovery & rest day")
                   : t(`${plannedMetrics.exerciseCount} تمارين · ${plannedMetrics.totalSets} سِتات`, `${plannedMetrics.exerciseCount} exercises · ${plannedMetrics.totalSets} sets`)}
               </p>
             </div>
+            {compact ? (
+              <Link href="/split/personal" className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-overlay)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--accent-strong)] transition hover:border-[var(--accent)]">
+                {t("جدولي", "Split")}
+              </Link>
+            ) : null}
           </div>
 
           {/* Interactive 7-day Weekly Strip */}
@@ -504,14 +510,14 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                       isSelected
                         ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--foreground)]"
                         : isToday
-                          ? "border-emerald-400/30 bg-[var(--surface-overlay)] text-[var(--foreground)]"
-                          : "border-[var(--border)] bg-[var(--surface-overlay)] text-neutral-500 hover:text-[var(--foreground)]"
+                          ? "border-[color:color-mix(in_srgb,var(--accent)_40%,var(--border))] bg-[var(--surface-overlay)] text-[var(--foreground)]"
+                          : "border-[var(--border)] bg-[var(--surface-overlay)] text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
                   >
                     <span className="truncate text-[10px] font-black">{weekdayShortLabel(wd, language)}</span>
                     <span
                       className={`my-1 h-1.5 w-1.5 rounded-full ${
-                        restDay ? "bg-neutral-500/40" : isSelected ? "bg-[var(--accent)]" : "bg-emerald-400/80"
+                        restDay ? "bg-neutral-400/45" : isSelected ? "bg-[var(--accent)]" : "bg-[var(--accent)]/75"
                       }`}
                     />
                     <span className="w-full truncate px-0.5 text-[9px] font-bold opacity-85">{shortLabel}</span>
@@ -544,7 +550,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
           ) : null}
 
           {!compact && selectedWeekly.dayNotes ? (
-            <p className="mt-3 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3 text-sm leading-6 text-neutral-400">{selectedWeekly.dayNotes}</p>
+            <p className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-sm leading-6 text-[var(--muted-strong)]">{selectedWeekly.dayNotes}</p>
           ) : null}
 
           {/* Primary Actions */}
@@ -593,7 +599,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
         {/* Exercise preview strip or full list */}
         {!isRest && selectedWeekly.exercises.length > 0 ? (
           compact ? (
-            <div className="border-t border-white/[0.06] px-4 pb-4 pt-3">
+            <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
               <div className="gc-today-exercise-strip">
                 {displayedExercises.map((item, index) => (
                   <span key={item.id} className="gc-today-exercise-pill">
@@ -602,30 +608,30 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                   </span>
                 ))}
                 {selectedWeekly.exercises.length > displayedExercises.length ? (
-                  <span className="gc-today-exercise-more">+{selectedWeekly.exercises.length - displayedExercises.length}</span>
+                  <span className="gc-today-exercise-more"><bdi dir="ltr">+{selectedWeekly.exercises.length - displayedExercises.length}</bdi></span>
                 ) : null}
               </div>
             </div>
           ) : (
-            <div className="border-t border-white/[0.06] p-4 sm:p-5">
+            <div className="border-t border-[var(--border)] p-4 sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h3 className="font-semibold">{t("التمارين", "Exercises")}</h3>
-                <span className="text-xs font-semibold text-neutral-500">{t(`${plannedMetrics.exerciseCount} تمارين`, `${plannedMetrics.exerciseCount} exercises`)}</span>
+                <span className="text-xs font-semibold text-[var(--muted)]">{t(`${plannedMetrics.exerciseCount} تمارين`, `${plannedMetrics.exerciseCount} exercises`)}</span>
               </div>
               <ol className="space-y-2">
                 {displayedExercises.map((item, index) => {
                   const hint = getExerciseEffortHint(item.exercise.name, item.targetSets);
                   return (
-                  <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
+                  <li key={item.id} className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                     <span className="relative shrink-0">
                       <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
                       <span className="gc-exercise-order-badge">{index + 1}</span>
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
-                      <p className="mt-0.5 text-xs text-neutral-500">
-                        {t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)} ·{" "}
-                        <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+                      <p className="mt-0.5 text-xs text-[var(--muted)]">
+                        {setsLabel(item.targetSets, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{item.targetRepsMin}–{item.targetRepsMax}</bdi> {t("عدات", "reps")} ·{" "}
+                        <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
                           {t(hint.badgeAr, hint.badgeEn)}
                         </span>
                       </p>

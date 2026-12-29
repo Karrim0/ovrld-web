@@ -1044,14 +1044,14 @@ export function ActiveWorkoutClient() {
               currentExercise.sets.filter((s) => !s.isWarmup).length,
             );
             const toneClass = effortHint.mode === "rir_1_2"
-              ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
+              ? "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300"
               : effortHint.mode === "control"
-                ? "border-sky-400/20 bg-sky-400/10 text-sky-300"
-                : "border-emerald-400/20 bg-emerald-400/10 text-emerald-300";
+                ? "border-sky-500/25 bg-sky-500/10 text-sky-800 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-300"
+                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300";
             return (
               <div className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-4 ${toneClass}`}>
                 <strong className="shrink-0 font-black">{ar ? effortHint.badgeAr : effortHint.badgeEn}</strong>
-                <span className="text-neutral-300/90">· {ar ? effortHint.tipAr : effortHint.tipEn}</span>
+                <span className="text-[var(--muted-strong)]">· {ar ? effortHint.tipAr : effortHint.tipEn}</span>
               </div>
             );
           })()}

@@ -37,7 +37,7 @@ function cm(value: number | null | undefined, ar: boolean) {
 function delta(current: number | null | undefined, previous: number | null | undefined, ar: boolean) {
   if (current == null || previous == null) return null;
   const value = Math.round((current - previous) * 10) / 10;
-  return `${value > 0 ? "+" : ""}${value} ${ar ? "سم" : "cm"}`;
+  return { signed: `${value > 0 ? "+" : ""}${value}`, unit: ar ? "سم" : "cm" };
 }
 
 function daysUntil(value: string | null) {
@@ -205,7 +205,7 @@ export function BodyMeasurementsPanel({
                 <div key={metric.key} className="gc-body-metric">
                   <span>{ar ? metric.labelAr : metric.labelEn}</span>
                   <strong>{cm(current, ar)}</strong>
-                  <small>{change === null ? "—" : `${change} ${t("من البداية", "from start")}`}</small>
+                  <small>{change === null ? "—" : <><bdi dir="ltr" className="inline-block tabular-nums">{change.signed}</bdi> {change.unit} {t("من البداية", "from start")}</>}</small>
                 </div>
               );
             })}

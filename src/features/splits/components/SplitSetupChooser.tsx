@@ -1,6 +1,6 @@
 "use client";
 
-import { getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
+import { getLocalizedErrorMessage, muscleLabel, setsLabel, translateExerciseName } from "@/lib/localization";
 import { useLanguage } from "@/contexts/language-context";
 import { useState } from "react";
 import {
@@ -102,9 +102,9 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
               </div>
               <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? bebaPlan.detailAr : bebaPlan.detailEn}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="gc-plan-chip">{ar ? `Lower A · ${BEBA_SPLIT_LOWER_A_EXERCISES.length} تمارين` : `Lower A · ${BEBA_SPLIT_LOWER_A_EXERCISES.length} exercises`}</span>
-                <span className="gc-plan-chip">{ar ? `Upper A/B · ${BEBA_SPLIT_UPPER_EXERCISES.length} تمرين` : `Upper A/B · ${BEBA_SPLIT_UPPER_EXERCISES.length} exercises`}</span>
-                <span className="gc-plan-chip">{ar ? `Lower B · ${BEBA_SPLIT_LOWER_B_EXERCISES.length} تمارين` : `Lower B · ${BEBA_SPLIT_LOWER_B_EXERCISES.length} exercises`}</span>
+                <span className="gc-plan-chip"><bdi dir="ltr">Lower A</bdi> · {BEBA_SPLIT_LOWER_A_EXERCISES.length} {ar ? "تمارين" : "ex"}</span>
+                <span className="gc-plan-chip"><bdi dir="ltr">Upper A/B</bdi> · {BEBA_SPLIT_UPPER_EXERCISES.length} {ar ? "تمارين" : "ex"}</span>
+                <span className="gc-plan-chip"><bdi dir="ltr">Lower B</bdi> · {BEBA_SPLIT_LOWER_B_EXERCISES.length} {ar ? "تمارين" : "ex"}</span>
               </div>
             </div>
           </div>
@@ -156,9 +156,9 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
                     <ExercisePhoto name={exercise.name} muscle={exercise.primaryMuscle} size="sm" />
                     <div className="min-w-0 flex-1">
                       <strong className="block truncate text-xs font-extrabold">{translateExerciseName(exercise.name, language)}</strong>
-                      <span className="block truncate text-[10px] font-semibold text-neutral-500">
-                        {muscleLabel(exercise.primaryMuscle, language)} · {exercise.sets} {ar ? (exercise.sets === 1 ? "سِت" : "سِتات") : (exercise.sets === 1 ? "set" : "sets")} · {exercise.repsMin}–{exercise.repsMax} ·{" "}
-                        <span className={hint.mode === "rir_1_2" ? "text-amber-400" : hint.mode === "control" ? "text-sky-400" : "text-emerald-400"}>
+                      <span className="block truncate text-[10px] font-semibold text-[var(--muted)]">
+                        {muscleLabel(exercise.primaryMuscle, language)} · {setsLabel(exercise.sets, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{exercise.repsMin}–{exercise.repsMax}</bdi> ·{" "}
+                        <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
                           {ar ? hint.badgeAr : hint.badgeEn}
                         </span>
                       </span>
@@ -177,7 +177,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
             <span className="gc-plan-path-icon"><LayoutTemplate className="h-4.5 w-4.5" /></span>
             <span className="min-w-0 flex-1 text-start">
               <strong>{ar ? "الخطط الجاهزة" : "Ready plans"}</strong>
-              <small>{ar ? "3–6 أيام" : "3–6 days"}</small>
+              <small><bdi dir="ltr">3–6</bdi> {ar ? "أيام" : "days"}</small>
             </span>
             <ArrowRight className="gc-plan-path-arrow h-4 w-4" />
           </button>

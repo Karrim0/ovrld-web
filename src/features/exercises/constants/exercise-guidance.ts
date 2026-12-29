@@ -29,7 +29,7 @@ export function getExerciseEffortHint(name: string, targetSets?: number): Exerci
     return {
       mode: "rir_1_2",
       badgeAr: "سيب 1–2 عدة",
-      badgeEn: "Leave 1–2 reps",
+      badgeEn: "1–2 RIR",
       tipAr: "قف قبل الفشل بعدة أو اتنين عشان الأداء والضهر بأمان",
       tipEn: "Stop 1–2 reps shy of failure to protect form and joints",
     };
@@ -38,19 +38,19 @@ export function getExerciseEffortHint(name: string, targetSets?: number): Exerci
   if (targetSets === 1) {
     return {
       mode: "failure",
-      badgeAr: "للفشل العضلي (0 RIR)",
-      badgeEn: "To failure (0 RIR)",
-      tipAr: "سِت واحدة عالية الشدة — وصّل لآخر عدة بصعوبة وبأداء نظيف",
-      tipEn: "Single top set — push to technical failure with clean form",
+      badgeAr: "للفشل العضلي",
+      badgeEn: "To failure",
+      tipAr: "سِت واحدة عالية الشدة (0 RIR) — وصّل لآخر عدة بأداء نظيف",
+      tipEn: "Single top set (0 RIR) — push to technical failure with clean form",
     };
   }
 
   return {
     mode: "failure",
-    badgeAr: "قريب للفشل (0–1 RIR)",
-    badgeEn: "Near failure (0–1 RIR)",
-    tipAr: "آخر سِت قرّبها للفشل العضلي مع الحفاظ على التحكم",
-    tipEn: "Push the final set near failure with controlled form",
+    badgeAr: "قريب للفشل",
+    badgeEn: "Near failure",
+    tipAr: "آخر سِت قرّبها للفشل العضلي (0–1 RIR) مع الحفاظ على التحكم",
+    tipEn: "Push the final set near failure (0–1 RIR) with controlled form",
   };
 }
 

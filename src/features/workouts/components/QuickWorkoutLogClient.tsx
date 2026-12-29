@@ -186,9 +186,9 @@ export function QuickWorkoutLogClient() {
               </span>
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-black">{translateExerciseName(exercise.exercise.name, language)}</h2>
-                <p className="mt-0.5 text-[11px] font-semibold text-neutral-500">
-                  {exercise.targetRepsMin}–{exercise.targetRepsMax} {ar ? "عدات" : "reps"} ·{" "}
-                  <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+                <p className="mt-0.5 text-[11px] font-semibold text-[var(--muted)]">
+                  <bdi dir="ltr" className="inline-block tabular-nums">{exercise.targetRepsMin}–{exercise.targetRepsMax}</bdi> {ar ? "عدات" : "reps"} ·{" "}
+                  <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
                     {ar ? hint.badgeAr : hint.badgeEn}
                   </span>
                 </p>

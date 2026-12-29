@@ -23,9 +23,12 @@ function valueText(value: number | null, ar: boolean) {
 }
 
 function deltaText(current: number | null, start: number | null, ar: boolean) {
-  if (current === null || start === null) return "—";
+  if (current === null || start === null) return null;
   const delta = Math.round((current - start) * 10) / 10;
-  return `${delta > 0 ? "+" : ""}${delta} ${ar ? "سم" : "cm"}`;
+  return {
+    signed: `${delta > 0 ? "+" : ""}${delta}`,
+    unit: ar ? "سم" : "cm",
+  };
 }
 
 function metricValue(measurement: BodyMeasurement, key: MetricKey) {
@@ -183,37 +186,41 @@ export function BodyShapeOverview({ snapshot, sex = null }: { snapshot: BodyProg
 
           {milestones.length > 0 ? (
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {milestones.map((item) => (
-                <span
-                  key={item.label}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black tabular-nums ${
-                    item.positive
-                      ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-400"
-                      : "border-[var(--border)] bg-[var(--surface-soft)] text-neutral-400"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <strong>{item.delta}</strong>
-                </span>
-              ))}
+              {milestones.map((item) => {
+                const [signed, ...unitParts] = item.delta.split(" ");
+                return (
+                  <span
+                    key={item.label}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black ${
+                      item.positive
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300"
+                        : "border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <bdi dir="ltr" className="inline-block tabular-nums">{signed}</bdi>
+                    <span>{unitParts.join(" ")}</span>
+                  </span>
+                );
+              })}
             </div>
           ) : null}
 
           {whr !== null ? (
-            <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] p-3">
+            <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-neutral-400">{t("نسبة الوسط / الأرداف (WHR)", "Waist-to-Hip Ratio (WHR)")}</span>
-                <strong className="tabular-nums text-[var(--foreground)]">
+                <span className="font-bold text-[var(--muted-strong)]">{t("نسبة الوسط / الأرداف (WHR)", "Waist-to-Hip Ratio (WHR)")}</span>
+                <bdi dir="ltr" className="inline-block font-black tabular-nums text-[var(--foreground)]">
                   {startWhr !== null && Math.abs(startWhr - whr) >= 0.005 ? `${startWhr.toFixed(2)} → ` : ""}
                   {whr.toFixed(2)}
-                </strong>
+                </bdi>
               </div>
               {whrBarPercent !== null ? (
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.08]">
-                  <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${whrBarPercent}%` }} />
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
+                  <div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${whrBarPercent}%` }} />
                 </div>
               ) : null}
-              <p className="mt-1.5 text-[10px] font-semibold text-neutral-500">
+              <p className="mt-1.5 text-[10px] font-semibold text-[var(--muted)]">
                 {sex === "male"
                   ? t("النطاق المتوازن الشائع للرجال حول 0.80–0.90.", "Common balanced range for men is around 0.80–0.90.")
                   : t("كل ما النسبة تقرب من 0.70–0.75، تناسق الساعة الرملية بيبان أكتر.", "Closer to 0.70–0.75 highlights a balanced hourglass curve.")}
@@ -224,11 +231,11 @@ export function BodyShapeOverview({ snapshot, sex = null }: { snapshot: BodyProg
           {targetProgress !== null && weightTarget != null ? (
             <div className="mt-3">
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
-                <span className="text-neutral-500">{t(`التقدم نحو ${weightTarget} كجم`, `Progress to ${weightTarget} kg`)}</span>
-                <span className="tabular-nums text-emerald-400">{targetProgress}%</span>
+                <span className="text-[var(--muted)]">{t(`التقدم نحو ${weightTarget} كجم`, `Progress to ${weightTarget} kg`)}</span>
+                <bdi dir="ltr" className="inline-block tabular-nums text-[var(--accent-strong)]">{targetProgress}%</bdi>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/[0.08]">
-                <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${targetProgress}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
+                <div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${targetProgress}%` }} />
               </div>
             </div>
           ) : null}
@@ -237,7 +244,7 @@ export function BodyShapeOverview({ snapshot, sex = null }: { snapshot: BodyProg
 
       <section className="gc-shape-hero">
         <div className="flex items-center gap-3"><span className="gc-shape-icon"><Sparkles className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="gc-eyebrow">{t("تطور الجسم", "Body progress")}</p><h2 className="mt-0.5 text-xl font-black">{t("خريطة القياسات", "Measurement map")}</h2></div></div>
-        <p className="mt-2 text-xs leading-5 text-neutral-500">{t("الرسم بيوضح مكان القياس فقط؛ التغير الحقيقي هو الأرقام والشارت، مش شكل الـ silhouette.", "The outline only shows measurement sites; real change lives in the numbers and chart.")}</p>
+        <p className="mt-2 text-xs leading-5 text-[var(--muted)]">{t("الرسم بيوضح مكان القياس فقط؛ التغير الحقيقي هو الأرقام والشارت، مش الشكل التوضيحي.", "The outline only shows measurement sites; real change lives in the numbers and chart.")}</p>
 
         <div className="gc-shape-layout mt-4">
           <div className="gc-body-silhouette" aria-hidden="true">
@@ -255,7 +262,16 @@ export function BodyShapeOverview({ snapshot, sex = null }: { snapshot: BodyProg
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="gc-shape-selected"><span>{ar ? metric.labelAr : metric.labelEn}</span><strong>{valueText(current, ar)}</strong><small>{deltaText(current, baseline, ar)} {t("من البداية", "from start")}</small></div>
+            <div className="gc-shape-selected">
+              <span>{ar ? metric.labelAr : metric.labelEn}</span>
+              <strong>{valueText(current, ar)}</strong>
+              <small>
+                {(() => {
+                  const d = deltaText(current, baseline, ar);
+                  return d ? <><bdi dir="ltr" className="inline-block tabular-nums">{d.signed}</bdi> {d.unit} {t("من البداية", "from start")}</> : "—";
+                })()}
+              </small>
+            </div>
             <div className="mt-2"><MeasurementTrend points={trend} /></div>
           </div>
         </div>

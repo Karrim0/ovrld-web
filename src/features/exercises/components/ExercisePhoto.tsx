@@ -29,9 +29,10 @@ export function ExercisePhoto({
   className = "",
 }: ExercisePhotoProps) {
   const { language, t } = useLanguage();
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const src = getExerciseImagePath(name);
+  const failed = src !== null && failedSrc === src;
   const displayName = translateExerciseName(name, language);
   const sizeClass = SIZE_CLASSES[size];
 
@@ -50,11 +51,12 @@ export function ExercisePhoto({
     <span className={`gc-exercise-photo-frame ${sizeClass} ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        key={src}
         src={src}
         alt={displayName}
-        loading="lazy"
+        loading={size === "sm" ? "eager" : "lazy"}
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={() => setFailedSrc(src)}
         className="h-full w-full object-cover"
       />
       {expandable && size === "lg" ? (

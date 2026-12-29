@@ -520,7 +520,7 @@ export function SplitManager({ userId }: SplitManagerProps) {
     }
   }
 
-  if (isLoading) return <div className="h-72 animate-pulse rounded-[24px] border border-white/[0.06] bg-white/[0.035]" />;
+  if (isLoading) return <div className="h-72 animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface-soft)]" />;
   if (!selectedBase) {
     return (
       <div className="space-y-4 pb-20 pt-4">
@@ -562,32 +562,32 @@ export function SplitManager({ userId }: SplitManagerProps) {
   return (
     <div className="space-y-4 pb-20 pt-4">
       <section className="gc-card p-2">
-        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-black/20 p-1" role="tablist" aria-label={t("نظام الجدول", "Schedule mode")}>
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--surface-soft)] p-1" role="tablist" aria-label={t("نظام الجدول", "Schedule mode")}>
           <button
             type="button"
             role="tab"
             aria-selected={scheduleMode === "rotating"}
             onClick={() => switchScheduleMode("rotating")}
-            className={`flex min-h-14 flex-col items-center justify-center rounded-xl px-2 text-sm font-bold transition ${scheduleMode === "rotating" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}
+            className={`flex min-h-14 flex-col items-center justify-center rounded-xl px-2 text-sm font-bold transition ${scheduleMode === "rotating" ? "bg-[var(--accent)] text-[var(--accent-contrast)] shadow-sm" : "text-[var(--muted-strong)]"}`}
           >
             <span className="inline-flex items-center gap-1.5">
               <Repeat className="h-3.5 w-3.5" />
               {t("دوراني", "Rotating")}
             </span>
-            <span className="mt-0.5 block text-[10px] font-semibold opacity-70">{t("Day 1 / 2 / 3", "Day 1 / 2 / 3")}</span>
+            <span className="mt-0.5 block text-[10px] font-semibold opacity-75">{t("Day 1 / 2 / 3", "Day 1 / 2 / 3")}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={scheduleMode === "weekly"}
             onClick={() => switchScheduleMode("weekly")}
-            className={`flex min-h-14 flex-col items-center justify-center rounded-xl px-2 text-sm font-bold transition ${scheduleMode === "weekly" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}
+            className={`flex min-h-14 flex-col items-center justify-center rounded-xl px-2 text-sm font-bold transition ${scheduleMode === "weekly" ? "bg-[var(--accent)] text-[var(--accent-contrast)] shadow-sm" : "text-[var(--muted-strong)]"}`}
           >
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" />
               {t("أسبوعي", "Weekly")}
             </span>
-            <span className="mt-0.5 block text-[10px] font-semibold opacity-70">{t("سبت – جمعة", "Sat – Fri")}</span>
+            <span className="mt-0.5 block text-[10px] font-semibold opacity-75">{t("سبت – جمعة", "Sat – Fri")}</span>
           </button>
         </div>
       </section>
@@ -610,22 +610,22 @@ export function SplitManager({ userId }: SplitManagerProps) {
       ) : (
         <>
           <section className="gc-card p-2">
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-black/20 p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--surface-soft)] p-1">
               <button
                 type="button"
                 onClick={() => { setView("week"); setEditingDay(false); }}
-                className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "week" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}
+                className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "week" ? "bg-[var(--accent)] text-[var(--accent-contrast)] shadow-sm" : "text-[var(--muted-strong)]"}`}
               >
                 {t("الأسبوع ده", "This Week")}
-                <span className="mt-0.5 block text-[9px] font-semibold opacity-65">{t("تغييرات الأسبوع الحالي فقط", "Changes only this week")}</span>
+                <span className="mt-0.5 block text-[9px] font-semibold opacity-75">{t("تغييرات الأسبوع الحالي فقط", "Changes only this week")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => { setView("base"); setEditingDay(false); }}
-                className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "base" ? "bg-emerald-300 text-[#11131a]" : "text-neutral-400"}`}
+                className={`min-h-14 rounded-xl text-sm font-bold transition ${view === "base" ? "bg-[var(--accent)] text-[var(--accent-contrast)] shadow-sm" : "text-[var(--muted-strong)]"}`}
               >
                 {t("الخطة المتكررة", "Repeating Plan")}
-                <span className="mt-0.5 block text-[9px] font-semibold opacity-65">{t("جدولك الافتراضي كل أسبوع", "Your default weekly schedule")}</span>
+                <span className="mt-0.5 block text-[9px] font-semibold opacity-75">{t("جدولك الافتراضي كل أسبوع", "Your default weekly schedule")}</span>
               </button>
             </div>
           </section>
@@ -637,7 +637,7 @@ export function SplitManager({ userId }: SplitManagerProps) {
                 <h2 className="mt-1 text-lg font-black">{view === "week" ? t("اختار اليوم وعدّله", "Choose a day to edit") : t("اختار اليوم وعدّل تمارينه", "Choose a day and edit its workout")}</h2>
               </div>
               {view === "week" ? (
-                <button type="button" disabled={busy} onClick={() => void resetCurrentWeek()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.08]" aria-label={t("رجّع الأسبوع ده", "Reset this week")}>
+                <button type="button" disabled={busy} onClick={() => void resetCurrentWeek()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface-overlay)] text-[var(--muted-strong)]" aria-label={t("رجّع الأسبوع ده", "Reset this week")}>
                   <RotateCcw className="h-4 w-4" />
                 </button>
               ) : null}

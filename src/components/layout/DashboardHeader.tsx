@@ -56,12 +56,12 @@ export async function DashboardHeader({
 
   return (
     <header className="gc-topbar sticky top-0 z-30 px-3 py-3 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-6xl min-w-0 items-center justify-between gap-2.5">
+      <div className="mx-auto flex w-full max-w-3xl min-w-0 items-center justify-between gap-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {showBackButton ? (
             <BackButton />
           ) : (
-            <span className="gc-header-brand" aria-hidden>
+            <span className="gc-header-brand md:hidden" aria-hidden>
               <BrandMark className="h-5 w-5" />
             </span>
           )}

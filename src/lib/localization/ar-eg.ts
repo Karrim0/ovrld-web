@@ -75,7 +75,7 @@ export function formatLocalizedDate(
   options?: Intl.DateTimeFormatOptions,
 ): string {
   const date = typeof value === "string" ? new Date(`${value.slice(0, 10)}T12:00:00`) : value;
-  return new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-US", options ?? {
+  return new Intl.DateTimeFormat(language === "ar" ? "ar-EG-u-nu-latn" : "en-US", options ?? {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -137,8 +137,8 @@ export const MUSCLE_LABELS_AR: Record<MuscleGroup, string> = {
   shoulders: "الكتف",
   biceps: "الباي",
   triceps: "التراي",
-  quads: "عضلات الفخذ الأمامية",
-  hamstrings: "عضلات الفخذ الخلفية",
+  quads: "فخذ أمامي",
+  hamstrings: "فخذ خلفي",
   glutes: "المؤخرة",
   calves: "السمانة",
   core: "البطن والكور",

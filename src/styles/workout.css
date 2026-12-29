@@ -248,15 +248,9 @@
 
   .gc-today-exercise-strip {
     display: flex;
+    flex-wrap: wrap;
     min-width: 0;
     gap: 0.45rem;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-  }
-
-  .gc-today-exercise-strip::-webkit-scrollbar {
-    display: none;
   }
 
   .gc-today-exercise-pill {

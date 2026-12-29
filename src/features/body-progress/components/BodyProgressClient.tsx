@@ -84,7 +84,7 @@ function WeightSparkline({ snapshot }: { snapshot: BodyProgressSnapshot }) {
   const points = [...snapshot.measurements].reverse().slice(-14);
   if (points.length < 2) {
     return (
-      <div className="grid h-28 place-items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 text-center text-xs leading-5 text-neutral-500">
+      <div className="grid h-28 place-items-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-subtle)] px-5 text-center text-xs leading-5 text-[var(--muted)]">
         {t("سجّل وزنك مرتين عشان نبدأ نرسم الاتجاه الحقيقي بدل ما نحكم من قراءة واحدة.", "Log your weight twice to start plotting your true trend instead of judging one reading.")}
       </div>
     );
@@ -101,24 +101,24 @@ function WeightSparkline({ snapshot }: { snapshot: BodyProgressSnapshot }) {
   }).join(" ");
 
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
       <svg viewBox="0 0 100 88" className="h-32 w-full overflow-visible" role="img" aria-label={t("اتجاه الوزن", "Weight trend")}>
         <defs>
           <linearGradient id="weightArea" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <polyline points={`0,82 ${coords} 100,82`} fill="url(#weightArea)" stroke="none" className="text-emerald-300" />
-        <polyline points={coords} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-300" />
+        <polyline points={`0,82 ${coords} 100,82`} fill="url(#weightArea)" stroke="none" />
+        <polyline points={coords} fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         {points.map((point, index) => {
           const [x, y] = coords.split(" ")[index].split(",");
-          return <circle key={point.id} cx={x} cy={y} r="2.2" fill="currentColor" className="text-emerald-200" />;
+          return <circle key={point.id} cx={x} cy={y} r="2.2" fill="var(--accent)" />;
         })}
       </svg>
-      <div className="mt-1 flex items-center justify-between text-[10px] font-semibold text-neutral-500">
+      <div className="mt-1 flex items-center justify-between text-[10px] font-semibold text-[var(--muted)]">
         <span>{formatLocalizedDate(points[0].measuredAt, language, { day: "numeric", month: "short" })}</span>
-        <span className="tabular-nums">{formatWeight(min, language)} – {formatWeight(max, language)}</span>
+        <bdi dir="ltr" className="inline-block tabular-nums">{formatWeight(min, language)} – {formatWeight(max, language)}</bdi>
         <span>{formatLocalizedDate(points.at(-1)!.measuredAt, language, { day: "numeric", month: "short" })}</span>
       </div>
     </div>
@@ -460,23 +460,23 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
                   {t("متوسط 7 أيام", "7-day avg")}: <strong className="text-[var(--foreground)]">{weightText(movingAvg7d)}</strong>
                 </p>
               </div>
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] bg-emerald-300/10 text-emerald-300"><Scale className="h-7 w-7" /></span>
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] bg-[var(--accent-soft)] text-[var(--accent-strong)]"><Scale className="h-7 w-7" /></span>
             </div>
 
             <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="gc-glass-stat"><span>{t("متوسط 7 أيام", "7-day avg")}</span><strong>{weightText(movingAvg7d)}</strong></div>
-              <div className="gc-glass-stat"><span>{t("المعدل/أسبوع", "Rate / week")}</span><strong className={weeklyRate && weeklyRate > 0 ? "text-emerald-300" : weeklyRate && weeklyRate < 0 ? "text-sky-300" : ""}>{weeklyRate === null ? "—" : `${weeklyRate > 0 ? "+" : ""}${weeklyRate.toFixed(2)} ${t("كجم", "kg")}`}</strong></div>
-              <div className="gc-glass-stat"><span>{t("آخر تغيير", "Last change")}</span><strong className={currentDelta && currentDelta > 0 ? "text-emerald-300" : currentDelta && currentDelta < 0 ? "text-sky-300" : ""}>{currentDelta === null ? "—" : `${currentDelta > 0 ? "+" : ""}${currentDelta} ${t("كجم", "kg")}`}</strong></div>
+              <div className="gc-glass-stat"><span>{t("المعدل/أسبوع", "Rate / week")}</span><strong className={weeklyRate && weeklyRate > 0 ? "text-[var(--accent-strong)]" : weeklyRate && weeklyRate < 0 ? "text-sky-700 dark:text-sky-300" : ""}>{weeklyRate === null ? "—" : <><bdi dir="ltr" className="inline-block tabular-nums">{weeklyRate > 0 ? "+" : ""}{weeklyRate.toFixed(2)}</bdi> {t("كجم", "kg")}</>}</strong></div>
+              <div className="gc-glass-stat"><span>{t("آخر تغيير", "Last change")}</span><strong className={currentDelta && currentDelta > 0 ? "text-[var(--accent-strong)]" : currentDelta && currentDelta < 0 ? "text-sky-700 dark:text-sky-300" : ""}>{currentDelta === null ? "—" : <><bdi dir="ltr" className="inline-block tabular-nums">{currentDelta > 0 ? "+" : ""}{currentDelta}</bdi> {t("كجم", "kg")}</>}</strong></div>
               <div className="gc-glass-stat"><span>{t("المستهدف", "Target")}</span><strong>{weightText(snapshot?.goal?.targetWeightKg ?? null)}</strong></div>
             </div>
 
             {targetProgress !== null ? (
               <div className="relative mt-5">
                 <div className="mb-2 flex items-center justify-between text-xs font-bold">
-                  <span>{t("المسافة للهدف", "Progress to goal")} ({totalDelta === null ? "—" : `${totalDelta > 0 ? "+" : ""}${totalDelta} ${t("كجم", "kg")}`})</span>
-                  <span>{targetProgress}%</span>
+                  <span>{t("المسافة للهدف", "Progress to goal")} ({totalDelta === null ? "—" : <><bdi dir="ltr" className="inline-block tabular-nums">{totalDelta > 0 ? "+" : ""}{totalDelta}</bdi> {t("كجم", "kg")}</>})</span>
+                  <bdi dir="ltr" className="inline-block tabular-nums">{targetProgress}%</bdi>
                 </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]"><div className="h-full rounded-full bg-emerald-300 transition-all" style={{ width: `${targetProgress}%` }} /></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-[var(--surface-soft)]"><div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${targetProgress}%` }} /></div>
               </div>
             ) : null}
           </section>
@@ -484,23 +484,23 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
           <section className="gc-card p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <div><p className="gc-eyebrow">{t("قياس جديد", "New entry")}</p><h3 className="mt-1 text-lg font-black">{t("سجّل وزنك", "Log weight")}</h3></div>
-              <Gauge className="h-5 w-5 text-emerald-300" />
+              <Gauge className="h-5 w-5 text-[var(--accent-strong)]" />
             </div>
 
-            <div className="mt-4 rounded-[22px] border border-white/[0.07] bg-white/[0.025] p-3">
+            <div className="mt-4 rounded-[22px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => nudgeWeight(-0.1)} className="gc-weight-nudge" aria-label={t("نقص 0.1 كجم", "Decrease 0.1 kg")}><Minus className="h-5 w-5" /></button>
                 <label className="min-w-0 flex-1 text-center">
                   <span className="sr-only">{t("الوزن الحالي", "Current weight")}</span>
                   <div className="flex items-end justify-center gap-1">
                     <input inputMode="decimal" type="number" step="0.1" min="20" max="500" value={weight} onChange={(event) => setWeight(event.target.value)} className="gc-weight-input" placeholder="70.0" />
-                    <span className="pb-2 text-sm font-bold text-neutral-500">{t("كجم", "kg")}</span>
+                    <span className="pb-2 text-sm font-bold text-[var(--muted)]">{t("كجم", "kg")}</span>
                   </div>
                 </label>
                 <button type="button" onClick={() => nudgeWeight(0.1)} className="gc-weight-nudge" aria-label={t("زود 0.1 كجم", "Increase 0.1 kg")}><Plus className="h-5 w-5" /></button>
               </div>
               <div className="mt-2 grid grid-cols-4 gap-1.5">
-                {[-0.5, -0.2, 0.2, 0.5].map((delta) => <button key={delta} type="button" onClick={() => nudgeWeight(delta)} className="gc-quick-chip">{delta > 0 ? "+" : ""}{delta}</button>)}
+                {[-0.5, -0.2, 0.2, 0.5].map((delta) => <button key={delta} type="button" onClick={() => nudgeWeight(delta)} className="gc-quick-chip"><bdi dir="ltr" className="inline-block tabular-nums">{delta > 0 ? "+" : ""}{delta}</bdi></button>)}
               </div>
             </div>
 
