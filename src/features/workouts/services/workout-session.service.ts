@@ -23,6 +23,7 @@ import { fetchExerciseById, mapExercise } from "@/features/exercises/services/ex
 import type { SplitDayWithDetails } from "@/features/splits/types";
 import type { PreviousExercisePerformance, PreviousPerformanceMap, WorkoutSessionWithDetails } from "../types";
 import { shouldProtectLocalTerminalWorkout } from "../utils/session-lifecycle";
+import { isStaleWorkoutSession } from "../utils/session-time";
 
 type SessionRow = Tables<"workout_sessions">;
 type WorkoutExerciseRow = Tables<"workout_exercises">;
@@ -330,13 +331,34 @@ export async function fetchWorkoutHistory(userId: UUID): Promise<WorkoutSessionW
   );
 }
 
+export function hasCompletedSets(session: WorkoutSessionWithDetails): boolean {
+  return session.exercises.some((exercise) => exercise.sets.some((set) => set.isCompleted));
+}
+
+export async function cancelEmptyActiveSession(): Promise<boolean> {
+  const active = await fetchActiveWorkoutSession().catch(() => null);
+  if (!active || hasCompletedSets(active)) return false;
+  await cancelWorkoutSession(active.id);
+  return true;
+}
+
 export async function startWorkoutSession(
   userId: UUID,
   splitDay: SplitDayWithDetails,
   scheduledDate = new Date().toISOString().slice(0, 10),
 ): Promise<WorkoutSessionWithDetails> {
   const existing = await fetchActiveWorkoutSession().catch(() => getLocalActiveWorkout(userId));
-  if (existing) return existing;
+  if (existing) {
+    const canReplaceSilently =
+      !hasCompletedSets(existing) &&
+      (isStaleWorkoutSession(existing.startedAt, existing.scheduledDate) ||
+        (existing.splitDayId !== null && existing.splitDayId !== splitDay.id));
+    if (canReplaceSilently) {
+      await cancelWorkoutSession(existing.id);
+    } else {
+      return existing;
+    }
+  }
 
   const now = new Date().toISOString();
   const sessionId = generateClientId();

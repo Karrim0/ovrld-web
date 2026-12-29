@@ -99,7 +99,6 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   ];
   const activeArnoldTab = arnoldTabs.find((tab) => tab.key === arnoldPreviewTab) ?? arnoldTabs[0];
 
-  const bebaPlan = STARTERS.find((plan) => plan.key === "beba_split_4") ?? STARTERS[0];
   const arnoldPlan = STARTERS.find((plan) => plan.key === "arnold_ul_5");
 
   async function apply(key: StarterPlanKey) {
@@ -144,88 +143,8 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
           </div>
         </div>
 
-        <div className="gc-plan-recommended mt-4">
-          <div className="flex items-start gap-3">
-            <span className="gc-plan-recommended-mark"><Sparkles className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-sm font-black">{ar ? bebaPlan.titleAr : bebaPlan.titleEn}</strong>
-                <span className="gc-beba-pill">{ar ? "الأكثر تميّزًا" : "Featured"}</span>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? bebaPlan.detailAr : bebaPlan.detailEn}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="gc-plan-chip"><bdi dir="ltr">Lower A</bdi> · {BEBA_SPLIT_LOWER_A_EXERCISES.length} {ar ? "تمارين" : "ex"}</span>
-                <span className="gc-plan-chip"><bdi dir="ltr">Upper A/B</bdi> · {BEBA_SPLIT_UPPER_EXERCISES.length} {ar ? "تمارين" : "ex"}</span>
-                <span className="gc-plan-chip"><bdi dir="ltr">Lower B</bdi> · {BEBA_SPLIT_LOWER_B_EXERCISES.length} {ar ? "تمارين" : "ex"}</span>
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
-            <button
-              type="button"
-              disabled={Boolean(busyKey)}
-              onClick={() => void apply("beba_split_4")}
-              className="gc-primary-button w-full"
-            >
-              {busyKey === "beba_split_4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
-              {busyKey === "beba_split_4"
-                ? ar ? "بنجهز بيبه سبليت…" : "Preparing Beba Split…"
-                : ar ? "طبّق بيبه سبليت" : "Apply Beba Split"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setBebaPreviewOpen((value) => !value)}
-              className="gc-secondary-button px-3"
-              aria-expanded={bebaPreviewOpen}
-            >
-              <ChevronDown className={`h-4 w-4 transition-transform ${bebaPreviewOpen ? "rotate-180" : ""}`} />
-              {ar ? "معاينة التمارين" : "Preview"}
-            </button>
-          </div>
-          {bebaPreviewOpen ? (
-            <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-soft)] p-1">
-                {bebaTabs.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setBebaPreviewTab(tab.key)}
-                    className={`rounded-lg px-2 py-1.5 text-[11px] font-black transition ${
-                      tab.key === bebaPreviewTab
-                        ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
-                        : "text-[var(--muted-strong)]"
-                    }`}
-                  >
-                    {tab.title} · {tab.exercises.length}
-                  </button>
-                ))}
-              </div>
-              <ul className="gc-beba-preview-list">
-                {activeBebaTab.exercises.map((exercise) => {
-                  const hint = getExerciseEffortHint(exercise.name, exercise.sets);
-                  return (
-                  <li key={exercise.name} className="gc-beba-preview-row">
-                    <ExercisePhoto name={exercise.name} muscle={exercise.primaryMuscle} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <strong className="block truncate text-xs font-extrabold">{translateExerciseName(exercise.name, language)}</strong>
-                      <span className="block truncate text-[10px] font-semibold text-[var(--muted)]">
-                        {muscleLabel(exercise.primaryMuscle, language)} · {setsLabel(exercise.sets, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{exercise.repsMin}–{exercise.repsMax}</bdi> ·{" "}
-                        <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
-                          {ar ? hint.badgeAr : hint.badgeEn}
-                        </span>
-                      </span>
-                    </div>
-                    <ExerciseVideoButton name={exercise.name} compact />
-                  </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-
         {arnoldPlan ? (
-          <div className="gc-plan-recommended mt-3">
+          <div className="gc-plan-recommended mt-4">
             <div className="flex items-start gap-3">
               <span className="gc-plan-recommended-mark"><Dumbbell className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
@@ -359,28 +278,117 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
               <button type="button" onClick={() => setStarterOpen(false)} className="gc-icon-button rounded-full" aria-label={ar ? "اقفل" : "Close"}><X className="h-5 w-5" /></button>
             </div>
 
-            <div className="mt-4 space-y-2">
-              {STARTERS.map((starter) => (
-                <button
-                  key={starter.key}
-                  type="button"
-                  disabled={Boolean(busyKey)}
-                  onClick={() => void apply(starter.key)}
-                  className={`gc-ready-plan-row ${starter.featured || starter.recommendedForGain ? "gc-ready-plan-row-recommended" : ""}`}
-                >
-                  <span className="gc-ready-plan-days"><strong>{starter.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
-                  <span className="min-w-0 flex-1 text-start">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <strong className="text-sm">{ar ? starter.titleAr : starter.titleEn}</strong>
-                      {starter.featured ? <span className="gc-beba-pill">{ar ? "جدول مميز" : "Featured"}</span> : null}
-                      {starter.recommendedForGain ? <span className="gc-plan-recommended-badge">{ar ? "زيادة وزن" : "Lean gain"}</span> : null}
-                      {starter.womenFocused ? <span className="gc-plan-women-badge">{ar ? "للبنات" : "Women"}</span> : null}
+            <div className="mt-4 max-h-[65dvh] space-y-2 overflow-y-auto pe-0.5">
+              {STARTERS.map((starter) => {
+                const isGirlsPlan = Boolean(starter.womenFocused);
+                if (isGirlsPlan) {
+                  return (
+                    <div key={starter.key} className="gc-ready-plan-row-girls overflow-hidden">
+                      <div className="flex items-start gap-3 p-3">
+                        <span className="gc-ready-plan-days gc-girls-days-badge">
+                          <strong>{starter.days}</strong>
+                          <small>{ar ? "أيام" : "days"}</small>
+                        </span>
+                        <div className="min-w-0 flex-1 text-start">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <strong className="text-sm">{ar ? starter.titleAr : starter.titleEn}</strong>
+                            <span className="gc-girls-pill">
+                              <Sparkles className="h-3 w-3" />
+                              {ar ? "مميز للبنات" : "For Girls"}
+                            </span>
+                          </div>
+                          <small className="mt-1 block text-xs leading-5 text-[var(--muted)]">
+                            {ar ? starter.detailAr : starter.detailEn}
+                          </small>
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={Boolean(busyKey)}
+                              onClick={() => void apply(starter.key)}
+                              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-pink-600 px-3 text-xs font-black text-white transition hover:bg-pink-700 disabled:opacity-50 dark:bg-pink-400 dark:text-[#2d0618] dark:hover:bg-pink-300"
+                            >
+                              {busyKey === starter.key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                              {busyKey === starter.key
+                                ? ar ? "بنجهز الجدول…" : "Preparing…"
+                                : ar ? "طبّق الجدول" : "Apply plan"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBebaPreviewOpen((value) => !value)}
+                              aria-expanded={bebaPreviewOpen}
+                              className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-pink-400/35 bg-[var(--surface-elevated)] px-2.5 text-xs font-bold text-pink-700 transition hover:bg-pink-50 dark:text-pink-200 dark:hover:bg-pink-500/10"
+                            >
+                              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${bebaPreviewOpen ? "rotate-180" : ""}`} />
+                              {ar ? "معاينة التمارين" : "Preview"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      {bebaPreviewOpen ? (
+                        <div className="gc-girls-preview-box space-y-2 p-3">
+                          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-soft)] p-1">
+                            {bebaTabs.map((tab) => (
+                              <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setBebaPreviewTab(tab.key)}
+                                className={`rounded-lg px-2 py-1.5 text-[11px] font-black transition ${
+                                  tab.key === bebaPreviewTab
+                                    ? "gc-girls-tab-active"
+                                    : "text-[var(--muted-strong)]"
+                                }`}
+                              >
+                                {tab.title} · {tab.exercises.length}
+                              </button>
+                            ))}
+                          </div>
+                          <ul className="gc-beba-preview-list">
+                            {activeBebaTab.exercises.map((exercise) => {
+                              const hint = getExerciseEffortHint(exercise.name, exercise.sets);
+                              return (
+                                <li key={exercise.name} className="gc-beba-preview-row">
+                                  <ExercisePhoto name={exercise.name} muscle={exercise.primaryMuscle} size="sm" />
+                                  <div className="min-w-0 flex-1">
+                                    <strong className="block truncate text-xs font-extrabold">{translateExerciseName(exercise.name, language)}</strong>
+                                    <span className="block truncate text-[10px] font-semibold text-[var(--muted)]">
+                                      {muscleLabel(exercise.primaryMuscle, language)} · {setsLabel(exercise.sets, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{exercise.repsMin}–{exercise.repsMax}</bdi> ·{" "}
+                                      <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
+                                        {ar ? hint.badgeAr : hint.badgeEn}
+                                      </span>
+                                    </span>
+                                  </div>
+                                  <ExerciseVideoButton name={exercise.name} compact />
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    key={starter.key}
+                    type="button"
+                    disabled={Boolean(busyKey)}
+                    onClick={() => void apply(starter.key)}
+                    className={`gc-ready-plan-row ${starter.featured || starter.recommendedForGain ? "gc-ready-plan-row-recommended" : ""}`}
+                  >
+                    <span className="gc-ready-plan-days"><strong>{starter.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
+                    <span className="min-w-0 flex-1 text-start">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <strong className="text-sm">{ar ? starter.titleAr : starter.titleEn}</strong>
+                        {starter.featured ? <span className="gc-beba-pill">{ar ? "جدول مميز" : "Featured"}</span> : null}
+                        {starter.recommendedForGain ? <span className="gc-plan-recommended-badge">{ar ? "زيادة وزن" : "Lean gain"}</span> : null}
+                      </span>
+                      <small className="mt-1 block text-xs leading-5 text-neutral-500">{ar ? starter.detailAr : starter.detailEn}</small>
                     </span>
-                    <small className="mt-1 block text-xs leading-5 text-neutral-500">{ar ? starter.detailAr : starter.detailEn}</small>
-                  </span>
-                  {busyKey === starter.key ? <Loader2 className="h-5 w-5 animate-spin text-emerald-300" /> : <ArrowRight className="h-4 w-4 shrink-0 text-neutral-500" />}
-                </button>
-              ))}
+                    {busyKey === starter.key ? <Loader2 className="h-5 w-5 animate-spin text-emerald-300" /> : <ArrowRight className="h-4 w-4 shrink-0 text-neutral-500" />}
+                  </button>
+                );
+              })}
             </div>
           </section>
         </div>

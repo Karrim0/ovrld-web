@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeftRight, Check, Dumbbell, ListChecks, Moon, Play, Repeat, RotateCcw } from "lucide-react";
+import { ArrowLeftRight, Check, Dumbbell, ListChecks, Moon, Play, Repeat, RotateCcw, X } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { STORAGE_KEYS } from "@/config/storage";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
@@ -32,9 +32,12 @@ import type { WorkoutSessionWithDetails } from "../types";
 import { getPlannedWorkoutMetrics, getSessionWorkoutMetrics } from "../utils/workout-metrics";
 import { isStaleWorkoutSession } from "../utils/session-time";
 import {
+  cancelWorkoutSession,
   fetchActiveWorkoutSession,
   fetchCompletedWorkoutForDate,
   fetchLastCompletedSplitDayId,
+  finishWorkoutSession,
+  hasCompletedSets,
   startWorkoutSession,
   type CompletedWorkoutForDateSummary,
 } from "../services/workout-session.service";
@@ -92,6 +95,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
+  const [isResolvingStale, setIsResolvingStale] = useState(false);
   const [alternateDayId, setAlternateDayId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -114,10 +118,34 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
         fetchActiveWorkoutSession(),
         fetchCompletedWorkoutForDate(userId, currentDate),
       ]);
+      let nextActiveSession = active;
+      if (nextActiveSession) {
+        const knownSplitDayIds = new Set<UUID>(
+          mode === "rotating"
+            ? split.map((day) => day.id)
+            : week
+                .map((day) => day.sourceSplitDayId)
+                .filter((id): id is UUID => Boolean(id)),
+        );
+        const isStale = isStaleWorkoutSession(
+          nextActiveSession.startedAt,
+          nextActiveSession.scheduledDate,
+        );
+        const isOrphanedFromSplitChange = Boolean(
+          nextActiveSession.splitDayId &&
+          knownSplitDayIds.size > 0 &&
+          !knownSplitDayIds.has(nextActiveSession.splitDayId),
+        );
+        if ((isStale || isOrphanedFromSplitChange) && !hasCompletedSets(nextActiveSession)) {
+          await cancelWorkoutSession(nextActiveSession.id).catch(() => undefined);
+          nextActiveSession = null;
+        }
+      }
+
       setBaseDays(split);
       setWeekDays(week);
       setLastCompletedSplitDayId(lastSplitDayId);
-      setActiveSession(active);
+      setActiveSession(nextActiveSession);
       setCompletedToday(completed);
     } catch (caught) {
       setError(getLocalizedErrorMessage(caught, language, "معرفناش نحمّل تمرينة النهارده.", "Could not load today's workout."));
@@ -169,12 +197,81 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
     }
   }
 
+  async function discardActiveSession(session: WorkoutSessionWithDetails) {
+    const logged = getSessionWorkoutMetrics(session.exercises).completedSets;
+    if (hasCompletedSets(session)) {
+      const ok = window.confirm(
+        t(
+          `تلغي التمرينة دي وتمسح الـ ${logged} سِتات المتسجلة فيها؟`,
+          `Discard this workout and lose its ${logged} logged sets?`,
+        ),
+      );
+      if (!ok) return;
+    }
+    setIsResolvingStale(true);
+    setError(null);
+    try {
+      await cancelWorkoutSession(session.id);
+      await load();
+    } catch (caught) {
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نلغي التمرينة.", "Could not discard workout."));
+    } finally {
+      setIsResolvingStale(false);
+    }
+  }
+
+  async function saveStaleSession(session: WorkoutSessionWithDetails) {
+    setIsResolvingStale(true);
+    setError(null);
+    try {
+      await finishWorkoutSession(
+        session.id,
+        Math.max(0, Math.floor(session.durationSeconds)),
+        session.notes,
+      );
+      await load();
+    } catch (caught) {
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نحفظ التمرينة.", "Could not save workout."));
+    } finally {
+      setIsResolvingStale(false);
+    }
+  }
+
   async function startFromDay(day: SplitDayWithDetails | null, launchMode: "guided" | "quick" = "guided") {
     if (!day || day.workoutType === "rest" || !currentDate) return;
     rememberMode(launchMode);
     setIsStarting(true);
     setError(null);
     try {
+      if (activeSession && isStaleWorkoutSession(activeSession.startedAt, activeSession.scheduledDate)) {
+        const logged = getSessionWorkoutMetrics(activeSession.exercises).completedSets;
+        if (hasCompletedSets(activeSession)) {
+          const dateLabel = formatLocalizedDate(activeSession.scheduledDate, language, {
+            weekday: "long",
+            month: "short",
+            day: "numeric",
+          });
+          const ok = window.confirm(
+            t(
+              `فيه تمرينة قديمة من ${dateLabel} فيها ${logged} سِتات متسجلة. نحفظ اللي اتسجل فيها ونبدأ تمرينة النهارده؟`,
+              `There's an older workout from ${dateLabel} with ${logged} logged sets. Save what's logged and start today's workout?`,
+            ),
+          );
+          if (!ok) {
+            setIsStarting(false);
+            return;
+          }
+          await finishWorkoutSession(
+            activeSession.id,
+            Math.max(0, Math.floor(activeSession.durationSeconds)),
+            activeSession.notes,
+          );
+        } else {
+          await cancelWorkoutSession(activeSession.id);
+        }
+        setActiveSession(null);
+      }
+
       const session = await startWorkoutSession(userId, day, currentDate);
       router.push(launchMode === "quick" ? `/workout/quick?session=${session.id}` : `/workout/active?session=${session.id}`);
     } catch (caught) {
@@ -204,15 +301,17 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
     return <div className="h-48 animate-pulse rounded-[20px] border border-[var(--border)] bg-[var(--surface-soft)]" />;
   }
 
-  if (activeSession) {
+  const isActiveStale = activeSession
+    ? isStaleWorkoutSession(activeSession.startedAt, activeSession.scheduledDate)
+    : false;
+
+  const staleNotice = activeSession && isActiveStale
+    ? renderStaleSessionNotice(activeSession)
+    : null;
+
+  if (activeSession && !isActiveStale) {
     const activeMetrics = getSessionWorkoutMetrics(activeSession.exercises);
     const { totalSets, completedSets } = activeMetrics;
-    const staleActiveSession = isStaleWorkoutSession(activeSession.startedAt, activeSession.scheduledDate);
-    const activeDateLabel = formatLocalizedDate(activeSession.scheduledDate, language, {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    });
 
     if (compact) {
       return (
@@ -220,23 +319,31 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
           <div className="flex items-start gap-3">
             <span className="gc-home-train-icon"><Play className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <span className="gc-home-action-label">{staleActiveSession ? t("تمرينة قديمة مفتوحة", "Older workout open") : t("تدرّب", "Train")}</span>
+              <span className="gc-home-action-label">{t("تدرّب", "Train")}</span>
               <h2 className="mt-1 truncate text-2xl font-black tracking-[-0.04em]">
-                {staleActiveSession ? t(`حل تمرينة ${activeDateLabel}`, `Resolve ${activeDateLabel}`) : t("كمّل تمرينتك", "Resume workout")}
+                {t("كمّل تمرينتك", "Resume workout")}
               </h2>
-              <p className="mt-1 text-sm font-semibold text-neutral-500">
-                {staleActiveSession
-                  ? t("لازم تكمّلها أو تنهيها قبل تمرينة النهارده.", "Resume or end it before starting a new workout.")
-                  : t(`${completedSets}/${totalSets} سِتات مكتملة`, `${completedSets}/${totalSets} sets completed`)}
+              <p className="mt-1 text-sm font-semibold text-[var(--muted)]">
+                {t(`${completedSets}/${totalSets} سِتات مكتملة`, `${completedSets}/${totalSets} sets completed`)}
               </p>
             </div>
+            <button
+              type="button"
+              disabled={isResolvingStale}
+              onClick={() => void discardActiveSession(activeSession)}
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-overlay)] px-2 text-[11px] font-bold text-[var(--muted-strong)] transition hover:border-red-400/40 hover:text-red-600 dark:hover:text-red-300 disabled:opacity-50"
+              aria-label={t("إلغاء التمرينة", "Discard workout")}
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>{t("إلغاء", "Discard")}</span>
+            </button>
           </div>
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface-soft)]">
             <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${totalSets > 0 ? (completedSets / totalSets) * 100 : 0}%` }} />
           </div>
           <div className="gc-home-train-actions mt-4">
             <Link href={`/workout/active?session=${activeSession.id}`} onClick={() => rememberMode("guided")} className={`${preferredMode === "quick" ? "gc-secondary-button" : "gc-primary-button"} min-h-12 min-w-0 flex-1`}>
-              <Play className="h-4 w-4" /> {staleActiveSession ? t("حل التمرينة القديمة", "Resolve old workout") : t("كمّل التمرينة", "Resume workout")}
+              <Play className="h-4 w-4" /> {t("كمّل التمرينة", "Resume workout")}
             </Link>
             <Link href={`/workout/quick?session=${activeSession.id}`} onClick={() => rememberMode("quick")} className={`${preferredMode === "quick" ? "gc-primary-button" : "gc-secondary-button"} gc-home-quick-log-button min-h-12`}>
               <ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span>
@@ -248,20 +355,31 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
 
     return (
       <section className="gc-card border-[color:color-mix(in_srgb,var(--accent)_22%,var(--border))] p-5 sm:p-6">
-        <p className="gc-eyebrow">{staleActiveSession ? t("تمرينة قديمة مفتوحة", "Older workout still open") : t("فيه تمرينة شغالة", "Workout in progress")}</p>
-        <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em]">
-          {staleActiveSession ? t(`تمرينة ${activeDateLabel} محتاجة تتحل`, `${activeDateLabel} workout needs resolution`) : t("كمّل تمرينتك", "Resume workout")}
-        </h2>
-        <p className="mt-2 text-sm text-neutral-500">
-          {staleActiveSession
-            ? t("تاريخها الأصلي هيفضل محفوظ. افتحها وكمّل من دلوقتي أو انهي الجلسة.", "Its original date stays preserved. Resume it from now or end the session.")
-            : t(`خلصت ${completedSets} من ${totalSets} سِتات.`, `${completedSets} of ${totalSets} sets completed.`)}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="gc-eyebrow">{t("فيه تمرينة شغالة", "Workout in progress")}</p>
+            <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em]">
+              {t("كمّل تمرينتك", "Resume workout")}
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={isResolvingStale}
+            onClick={() => void discardActiveSession(activeSession)}
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] px-2.5 text-xs font-bold text-[var(--muted-strong)] transition hover:border-red-400/40 hover:text-red-600 dark:hover:text-red-300 disabled:opacity-50"
+          >
+            <X className="h-3.5 w-3.5" />
+            <span>{t("إلغاء", "Discard")}</span>
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          {t(`خلصت ${completedSets} من ${totalSets} سِتات.`, `${completedSets} of ${totalSets} sets completed.`)}
         </p>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
           <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${totalSets > 0 ? (completedSets / totalSets) * 100 : 0}%` }} />
         </div>
         <Link href={`/workout/active?session=${activeSession.id}`} className="gc-primary-button mt-5 w-full sm:w-auto">
-          <Play className="h-4 w-4" /> {staleActiveSession ? t("حل التمرينة القديمة", "Resolve old workout") : t("كمّل التمرينة", "Resume workout")}
+          <Play className="h-4 w-4" /> {t("كمّل التمرينة", "Resume workout")}
         </Link>
       </section>
     );
@@ -274,28 +392,31 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
       : null;
 
     return (
-      <section className="gc-home-train-card">
-        <div className="flex items-start gap-3">
-          <span className="gc-home-train-icon"><Check className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1">
-            <span className="gc-home-action-label">{t("تمرين النهارده", "Today's workout")}</span>
-            <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{t("التمرين مكتمل", "Workout complete")}</h2>
-            <p className="mt-1 text-sm font-semibold text-neutral-500">
-              {t(`${completedToday.completedSets} سِت محفوظة · تقدر تعدّل أي رقم`, `${completedToday.completedSets} sets saved · edit any number if needed`)}
-            </p>
-            {nextTitle ? (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-strong)]">
-                <Repeat className="h-3.5 w-3.5" />
-                {t(`الجاي: اليوم ${nextItem!.dayNumber} · ${nextTitle}`, `Up next: Day ${nextItem!.dayNumber} · ${nextTitle}`)}
+      <div className="space-y-3">
+        <section className="gc-home-train-card">
+          <div className="flex items-start gap-3">
+            <span className="gc-home-train-icon"><Check className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <span className="gc-home-action-label">{t("تمرين النهارده", "Today's workout")}</span>
+              <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{t("التمرين مكتمل", "Workout complete")}</h2>
+              <p className="mt-1 text-sm font-semibold text-neutral-500">
+                {t(`${completedToday.completedSets} سِت محفوظة · تقدر تعدّل أي رقم`, `${completedToday.completedSets} sets saved · edit any number if needed`)}
               </p>
-            ) : null}
+              {nextTitle ? (
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-strong)]">
+                  <Repeat className="h-3.5 w-3.5" />
+                  {t(`الجاي: اليوم ${nextItem!.dayNumber} · ${nextTitle}`, `Up next: Day ${nextItem!.dayNumber} · ${nextTitle}`)}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link href={`/workout/${completedToday.id}`} className="gc-secondary-button">{t("التفاصيل", "Details")}</Link>
-          <Link href={`/workout/quick?session=${completedToday.id}&edit=1`} className="gc-primary-button"><ListChecks className="h-4 w-4" /> {t("تعديل", "Edit")}</Link>
-        </div>
-      </section>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link href={`/workout/${completedToday.id}`} className="gc-secondary-button">{t("التفاصيل", "Details")}</Link>
+            <Link href={`/workout/quick?session=${completedToday.id}&edit=1`} className="gc-primary-button"><ListChecks className="h-4 w-4" /> {t("تعديل", "Edit")}</Link>
+          </div>
+        </section>
+        {staleNotice}
+      </div>
     );
   }
 
@@ -320,6 +441,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
     return (
       <div className="space-y-4">
         {error ? <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">{error}</p> : null}
+        {staleNotice}
         <section className={compact ? "gc-home-train-card" : "gc-card overflow-hidden p-0"}>
           <div className="p-5 sm:p-6">
             <div className="flex items-start gap-3">
@@ -461,6 +583,7 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
   return (
     <div className="space-y-4">
       {error ? <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">{error}</p> : null}
+      {staleNotice}
       <section className={compact ? "gc-home-train-card" : "gc-card overflow-hidden p-0"}>
         <div className="p-4 sm:p-5">
           {/* Card Header */}
@@ -648,6 +771,50 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
       {!compact ? renderAlternateStarter() : null}
     </div>
   );
+
+  function renderStaleSessionNotice(session: WorkoutSessionWithDetails) {
+    const metrics = getSessionWorkoutMetrics(session.exercises);
+    const dateLabel = formatLocalizedDate(session.scheduledDate, language, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] px-3.5 py-2.5">
+        <p className="min-w-0 flex-1 text-xs font-semibold text-[var(--foreground)]">
+          {t(
+            `تمرينة مفتوحة من ${dateLabel} · ${metrics.completedSets} سِتات متسجلة`,
+            `Open workout from ${dateLabel} · ${metrics.completedSets} sets logged`,
+          )}
+        </p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Link
+            href={`/workout/active?session=${session.id}`}
+            className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-soft)]"
+          >
+            {t("كمّلها", "Resume")}
+          </Link>
+          <button
+            type="button"
+            disabled={isResolvingStale}
+            onClick={() => void saveStaleSession(session)}
+            className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--accent-contrast)] transition hover:opacity-90 disabled:opacity-50"
+          >
+            {t("احفظها", "Save")}
+          </button>
+          <button
+            type="button"
+            disabled={isResolvingStale}
+            onClick={() => void discardActiveSession(session)}
+            className="rounded-lg border border-red-400/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-bold text-red-700 dark:text-red-300 transition hover:opacity-90 disabled:opacity-50"
+          >
+            {t("إلغاء", "Discard")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   function renderAlternateStarter() {
     return (

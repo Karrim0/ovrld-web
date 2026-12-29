@@ -1013,7 +1013,7 @@ export function SplitManager({ userId }: SplitManagerProps) {
           <span className="gc-workout-option-icon"><WandSparkles className="h-4 w-4" /></span>
           <span className="min-w-0 flex-1">
             <strong className="block text-sm">{t("أدوات الخطة", "Plan tools")}</strong>
-            <small className="mt-0.5 block text-[11px] font-semibold text-neutral-500">{t("بيبه سبليت · خطط جاهزة · تخصيص · تحليل", "Beba Split · Ready plans · Customize · Analysis")}</small>
+            <small className="mt-0.5 block text-[11px] font-semibold text-neutral-500">{t("خطط جاهزة · تخصيص · تحليل", "Ready plans · Customize · Analysis")}</small>
           </span>
           <ChevronDown className="h-4 w-4 text-neutral-500 transition-transform group-open:rotate-180" />
         </summary>

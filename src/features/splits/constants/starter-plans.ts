@@ -14,15 +14,6 @@ export interface ReadyPlanDefinition {
 
 export const STARTER_PLANS: ReadyPlanDefinition[] = [
   {
-    key: "beba_split_4",
-    titleAr: "بيبه سبليت (Beba Split)",
-    titleEn: "Beba Split",
-    detailAr: "سبت Lower A · أحد Upper A · راحة · ثلاثاء Lower B · أربعاء Upper B · راحة · راحة",
-    detailEn: "Sat Lower A · Sun Upper A · Rest · Tue Lower B · Wed Upper B · Rest · Rest",
-    days: 4,
-    featured: true,
-  },
-  {
     key: "arnold_ul_5",
     titleAr: "أرنولد + أبر / لوور",
     titleEn: "Arnold + Upper / Lower",
@@ -62,6 +53,15 @@ export const STARTER_PLANS: ReadyPlanDefinition[] = [
     detailAr: "دورة كاملة من 6 أيام",
     detailEn: "A full 6-day training cycle",
     days: 6,
+  },
+  {
+    key: "beba_split_4",
+    titleAr: "بيبه سبليت (Beba Split)",
+    titleEn: "Beba Split",
+    detailAr: "سبت Lower A · أحد Upper A · راحة · ثلاثاء Lower B · أربعاء Upper B · راحة · راحة",
+    detailEn: "Sat Lower A · Sun Upper A · Rest · Tue Lower B · Wed Upper B · Rest · Rest",
+    days: 4,
+    womenFocused: true,
   },
 ];
 
