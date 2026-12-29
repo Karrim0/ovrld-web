@@ -32,13 +32,13 @@ export function ProgressDashboardClient({ userId }: ProgressDashboardClientProps
   }, [language, userId]);
 
   if (error) return <p className="mt-4 rounded-2xl border border-red-400/20 bg-red-400/10 p-4 text-sm font-semibold text-red-300">{error}</p>;
-  if (!summary) return <div className="space-y-3 pt-4"><div className="h-28 animate-pulse rounded-[20px] bg-white/[0.03]" /><div className="h-48 animate-pulse rounded-[20px] bg-white/[0.025]" /></div>;
+  if (!summary) return <div className="space-y-3 pt-4"><div className="h-28 animate-pulse rounded-[20px] bg-[var(--surface-soft)]" /><div className="h-48 animate-pulse rounded-[20px] bg-[var(--surface-soft)]" /></div>;
 
   if (summary.totalSessions === 0) {
     return (
       <div className="space-y-4 pb-24 pt-4">
         <section className="gc-empty-state">
-          <Dumbbell className="h-6 w-6 text-emerald-300" />
+          <Dumbbell className="h-6 w-6 text-[var(--accent-strong)]" />
           <h2 className="mt-3 text-2xl font-black tracking-[-0.04em]">{t("ابدأ أول تمرينة", "Start your first workout")}</h2>
           <p className="mt-1 text-sm text-neutral-500">{t("بعد أول تسجيل هنبدأ نعرض القوة والالتزام والاتجاه.", "Strength, adherence, and trends will appear after your first session.")}</p>
           <Link href="/workout/today" className="gc-primary-button mt-4 w-full sm:w-auto">{t("ابدأ", "Start")}</Link>
@@ -54,7 +54,7 @@ export function ProgressDashboardClient({ userId }: ProgressDashboardClientProps
           <span className="text-[10px] font-black uppercase tracking-[0.12em] text-neutral-500">{t("الأسبوع ده", "This week")}</span>
           <div className="mt-1 flex items-baseline gap-2"><strong className="text-3xl font-black tracking-[-0.05em]">{summary.sessionsThisWeek}</strong><span className="text-sm font-bold text-neutral-500">{t("تمرين", summary.sessionsThisWeek === 1 ? "workout" : "workouts")}</span></div>
         </div>
-        <div className="text-end"><span className="text-[10px] font-black uppercase tracking-[0.12em] text-neutral-500">{t("الالتزام", "Adherence")}</span><strong className="mt-1 block text-2xl font-black text-emerald-300">{formatAdherencePercentage(summary.adherence.weekly)}</strong></div>
+        <div className="text-end"><span className="text-[10px] font-black uppercase tracking-[0.12em] text-[var(--muted)]">{t("الالتزام", "Adherence")}</span><strong className="mt-1 block text-2xl font-black text-[var(--accent-strong)]"><bdi dir="ltr">{formatAdherencePercentage(summary.adherence.weekly)}</bdi></strong></div>
       </section>
 
       <div className="grid grid-cols-3 gap-2">
@@ -73,15 +73,15 @@ export function ProgressDashboardClient({ userId }: ProgressDashboardClientProps
           { href: "/progress/records", title: t("الأرقام القياسية", "Personal records"), icon: Award },
           { href: "/progress/body-map", title: t("خريطة العضلات", "Muscle map"), icon: ScanLine },
         ].map(({ href, title, icon: Icon }) => (
-          <Link key={href} href={href} className="gc-list-row"><Icon className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{title}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600 ltr:rotate-90" /></Link>
+          <Link key={href} href={href} className="gc-list-row"><Icon className="h-4 w-4 text-[var(--accent-strong)]" /><span className="min-w-0 flex-1 font-bold">{title}</span><ArrowUpLeft className="h-4 w-4 text-[var(--muted)] ltr:rotate-90" /></Link>
         ))}
       </section>
 
       {summary.recentRecords.length > 0 ? (
         <section className="gc-list-panel">
-          <div className="flex items-center justify-between px-4 py-3"><strong>{t("آخر الأرقام", "Recent PRs")}</strong><Link href="/progress/records" className="text-xs font-bold text-emerald-300">{t("الكل", "View all")}</Link></div>
+          <div className="flex items-center justify-between px-4 py-3"><strong>{t("آخر الأرقام", "Recent PRs")}</strong><Link href="/progress/records" className="text-xs font-bold text-[var(--accent-strong)]">{t("الكل", "View all")}</Link></div>
           {summary.recentRecords.slice(0, 3).map((record) => (
-            <div key={`${record.exerciseId}-${record.type}`} className="gc-list-row"><Award className="h-4 w-4 text-amber-300" /><span className="min-w-0 flex-1 truncate font-bold">{translateExerciseName(record.exerciseName, language)}</span><strong className="text-sm">{record.type === "max_reps" ? t(`${record.value} عدة`, `${record.value} reps`) : formatWeight(record.value, language)}</strong></div>
+            <div key={`${record.exerciseId}-${record.type}`} className="gc-list-row"><Award className="h-4 w-4 text-amber-600 dark:text-amber-300" /><span className="min-w-0 flex-1 truncate font-bold">{translateExerciseName(record.exerciseName, language)}</span><strong className="text-sm tabular-nums">{record.type === "max_reps" ? t(`${record.value} عدة`, `${record.value} reps`) : formatWeight(record.value, language)}</strong></div>
           ))}
         </section>
       ) : null}

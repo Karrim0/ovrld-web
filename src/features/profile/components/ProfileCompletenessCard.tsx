@@ -80,8 +80,8 @@ const COPY: Record<ProfileCompletenessItemKey, {
   nutrition_target: {
     labelAr: "هدف التغذية",
     labelEn: "Nutrition target",
-    detailAr: "Gain Mode شغال؛ ثبت هدف السعرات والبروتين عشان مراجعات التغذية تبقى أدق.",
-    detailEn: "Gain Mode is active; set calorie and protein targets so nutrition reviews have a clear baseline.",
+    detailAr: "مسار التغذية شغال؛ ثبّت هدف السعرات والبروتين عشان مراجعات التغذية تبقى أدق.",
+    detailEn: "Nutrition track is active; set calorie and protein targets so reviews have a clear baseline.",
     ctaAr: "ظبط أهداف التغذية",
     ctaEn: "Set nutrition targets",
   },
@@ -96,19 +96,19 @@ export function ProfileCompletenessCard({ snapshot }: { snapshot: ProfileComplet
   return (
     <section data-no-localize className="gc-card overflow-hidden p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-300/10 text-emerald-300">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-strong)]">
           {snapshot.score === 100 ? <CheckCircle2 className="h-5 w-5" /> : <CircleDashed className="h-5 w-5" />}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3">
             <p className="gc-eyebrow">{ar ? "اكتمال الملف" : "Profile completeness"}</p>
-            <strong className="text-sm tabular-nums text-emerald-300">{snapshot.score}%</strong>
+            <strong className="text-sm text-[var(--accent-strong)]"><bdi dir="ltr" className="inline-block tabular-nums">{snapshot.score}%</bdi></strong>
           </div>
-          <h2 className="mt-1 text-lg font-black">{ar ? `ملفك مكتمل بنسبة ${snapshot.score}%` : `Your profile is ${snapshot.score}% complete`}</h2>
+          <h2 className="mt-1 text-lg font-black">{ar ? <>ملفك مكتمل بنسبة <bdi dir="ltr" className="inline-block tabular-nums">{snapshot.score}%</bdi></> : `Your profile is ${snapshot.score}% complete`}</h2>
         </div>
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
         <div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${snapshot.score}%` }} />
       </div>
 

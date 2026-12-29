@@ -2,7 +2,6 @@ import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { requireCurrentUser } from "@/features/auth/services/auth.server";
 import { createClient } from "@/lib/supabase/server";
-import { PersonalSplitOverviewClient } from "@/features/dashboard/components/PersonalSplitOverviewClient";
 import { GainModeHomeCard } from "@/features/gain-mode/components/GainModeHomeCard";
 import { BebaSplitPromptModal } from "@/features/splits/components/BebaSplitPromptModal";
 import { TodaysWorkoutClient } from "@/features/workouts/components/TodaysWorkoutClient";
@@ -22,10 +21,9 @@ export default async function DashboardPage() {
   return (
     <>
       <DashboardHeader title={`أهلاً، ${displayName}`} titleEn={`Hi, ${displayName}`} />
-      <PageContainer className="space-y-5 pb-8 pt-4">
+      <PageContainer className="space-y-4 pb-8 pt-4">
         <TodaysWorkoutClient userId={user.id} compact />
         <GainModeHomeCard userId={user.id} />
-        <PersonalSplitOverviewClient userId={user.id} compact />
       </PageContainer>
       <BebaSplitPromptModal userId={user.id} />
     </>

@@ -54,7 +54,7 @@ export function PlanAuditPanel({ userId, revision }: { userId: UUID; revision?: 
   }, [language, revision, userId]);
 
   if (error) return <section className="gc-card p-4"><p className="text-sm text-neutral-500">{error}</p></section>;
-  if (!data) return <section className="h-44 animate-pulse rounded-[24px] border border-white/[0.06] bg-white/[0.035]" />;
+  if (!data) return <section className="h-44 animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface-soft)]" />;
 
   const meta = ALIGNMENT[data.alignment];
   const visibleMuscles = data.muscles.filter((item) => item.weightedSets > 0).slice(0, 8);
@@ -64,66 +64,66 @@ export function PlanAuditPanel({ userId, revision }: { userId: UUID; revision?: 
     <section className="gc-card overflow-hidden">
       <div className="p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-300/10 text-emerald-200"><ScanSearch className="h-5 w-5" /></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-strong)]"><ScanSearch className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <p className="gc-eyebrow">{t("تحليل الخطة", "Plan Audit")}</p>
+            <p className="gc-eyebrow">{t("توزيع السِتات", "Volume breakdown")}</p>
             <h3 className="mt-1 text-lg font-black">{ar ? meta.ar : meta.en}</h3>
-            <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? meta.detailAr : meta.detailEn}</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{ar ? meta.detailAr : meta.detailEn}</p>
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-4 gap-2">
-          <div className="gc-stat"><strong>{data.trainingDays}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("أيام", "Days")}</span></div>
-          <div className="gc-stat"><strong>{data.plannedSets}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("سِتات", "Sets")}</span></div>
-          <div className="gc-stat"><strong>{data.avgMinutesPerSession > 0 ? `~${data.avgMinutesPerSession}${t("د", "m")}` : "—"}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("متوسط الجلسة", "Avg session")}</span></div>
-          <div className="gc-stat"><strong>{data.coveredMuscles}/10</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("تغطية", "Coverage")}</span></div>
+          <div className="gc-stat"><strong>{data.trainingDays}</strong><span className="mt-1 block text-[9px] font-bold text-[var(--muted)]">{t("أيام", "Days")}</span></div>
+          <div className="gc-stat"><strong>{data.plannedSets}</strong><span className="mt-1 block text-[9px] font-bold text-[var(--muted)]">{t("سِتات", "Sets")}</span></div>
+          <div className="gc-stat"><strong><bdi dir="ltr">{data.avgMinutesPerSession > 0 ? `~${data.avgMinutesPerSession}${t("د", "m")}` : "—"}</bdi></strong><span className="mt-1 block text-[9px] font-bold text-[var(--muted)]">{t("متوسط الجلسة", "Avg session")}</span></div>
+          <div className="gc-stat"><strong><bdi dir="ltr">{data.coveredMuscles}/10</bdi></strong><span className="mt-1 block text-[9px] font-bold text-[var(--muted)]">{t("تغطية", "Coverage")}</span></div>
         </div>
 
         {(data.upperSharePct > 0 || data.lowerSharePct > 0) ? (
-          <div className="mt-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+          <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
             <div className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-sky-300">{t(`علوي ${data.upperSharePct}%`, `Upper ${data.upperSharePct}%`)}</span>
-              <span className="text-emerald-300">{t(`سفلي ${data.lowerSharePct}%`, `Lower ${data.lowerSharePct}%`)}</span>
+              <span className="text-sky-700 dark:text-sky-300">{t("علوي", "Upper")} <bdi dir="ltr">{data.upperSharePct}%</bdi></span>
+              <span className="text-emerald-700 dark:text-emerald-300">{t("سفلي", "Lower")} <bdi dir="ltr">{data.lowerSharePct}%</bdi></span>
             </div>
-            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white/[0.05]">
-              <div className="h-full bg-sky-400/75" style={{ width: `${data.upperSharePct}%` }} />
-              <div className="h-full bg-emerald-400/75" style={{ width: `${data.lowerSharePct}%` }} />
+            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
+              <div className="h-full bg-sky-500/80 dark:bg-sky-400/75" style={{ width: `${data.upperSharePct}%` }} />
+              <div className="h-full bg-[var(--accent)]" style={{ width: `${data.lowerSharePct}%` }} />
             </div>
           </div>
         ) : null}
       </div>
 
       {visibleMuscles.length > 0 ? (
-        <div className="border-t border-white/[0.06] p-4 sm:p-5">
+        <div className="border-t border-[var(--border)] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <div><p className="gc-eyebrow">{t("خريطة الخطة", "Volume map")}</p><h4 className="mt-1 font-bold">{t("فين السِتات رايحة؟", "Where are sets going?")}</h4></div>
-            <Target className="h-4 w-4 text-neutral-600" />
+            <Target className="h-4 w-4 text-[var(--muted)]" />
           </div>
           <div className="mt-4 space-y-2.5">
             {visibleMuscles.map((item) => (
-              <div key={item.muscle} className="grid grid-cols-[78px_1fr_auto] items-center gap-2 text-xs">
-                <span className="truncate font-bold text-neutral-400">{muscleLabel(item.muscle, language)}</span>
-                <span className="h-2 overflow-hidden rounded-full bg-white/[0.05]"><span className="block h-full rounded-full bg-emerald-300/70" style={{ width: `${Math.max(7, (item.weightedSets / maxLoad) * 100)}%` }} /></span>
-                <span className="min-w-[4.5rem] text-end text-[10px] font-bold tabular-nums text-neutral-500">
-                  {item.directSets} {t("سِت", "sets")} · {item.exposureDays}×
+              <div key={item.muscle} className="grid grid-cols-[84px_1fr_auto] items-center gap-2 text-xs">
+                <span className="truncate font-bold text-[var(--muted-strong)]">{muscleLabel(item.muscle, language)}</span>
+                <span className="h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]"><span className="block h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.max(7, (item.weightedSets / maxLoad) * 100)}%` }} /></span>
+                <span className="min-w-[4.75rem] text-end text-[10px] font-bold tabular-nums text-[var(--muted)]">
+                  {item.directSets} {t("سِت", "sets")} · <bdi dir="ltr">{item.exposureDays}×</bdi>
                 </span>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[10px] leading-5 text-neutral-600">
+          <p className="mt-3 text-[10px] leading-5 text-[var(--muted)]">
             {t("الخريطة تقريبية: السِت الأساسي بيتحسب كامل، والعضلات المساعدة بوزن أقل.", "Approximate map: primary sets count fully, secondary muscles count partially.")}
           </p>
         </div>
       ) : null}
 
-      <div className="border-t border-white/[0.06] p-4 sm:p-5">
+      <div className="border-t border-[var(--border)] p-4 sm:p-5">
         <div className="space-y-2">
           {data.insights.map((insight) => (
-            <div key={insight.id} className="flex items-start gap-3 rounded-2xl bg-white/[0.025] p-3">
-              <span className={`mt-0.5 ${insight.tone === "watch" ? "text-amber-200" : "text-emerald-200"}`}>
+            <div key={insight.id} className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+              <span className={`mt-0.5 ${insight.tone === "watch" ? "text-amber-700 dark:text-amber-300" : "text-[var(--accent-strong)]"}`}>
                 {insight.tone === "positive" ? <Sparkles className="h-4 w-4" /> : <CircleAlert className="h-4 w-4" />}
               </span>
-              <div><p className="text-sm font-bold">{insight.title}</p><p className="mt-1 text-[11px] leading-5 text-neutral-600">{insight.detail}</p></div>
+              <div><p className="text-sm font-bold">{insight.title}</p><p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">{insight.detail}</p></div>
             </div>
           ))}
         </div>

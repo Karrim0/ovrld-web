@@ -135,19 +135,19 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
               <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 font-bold text-neutral-500">
-                  <Flame className="h-3.5 w-3.5 text-amber-400" />
+                <span className="inline-flex items-center gap-1 font-bold text-[var(--muted-strong)]">
+                  <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                   {t("السعرات", "Calories")}
                 </span>
-                <span className="tabular-nums">
+                <bdi dir="ltr" className="inline-block tabular-nums">
                   <strong className="font-black text-[var(--foreground)]">{day.caloriesKcal.toLocaleString("en-US")}</strong>
-                  <span className="text-[11px] font-semibold text-neutral-500"> / {day.calorieTargetKcal?.toLocaleString("en-US") ?? "—"}</span>
-                  <span className="ms-1.5 text-[10px] font-black text-amber-400">{calPct}%</span>
-                </span>
+                  <span className="text-[11px] font-semibold text-[var(--muted)]"> / {day.calorieTargetKcal?.toLocaleString("en-US") ?? "—"}</span>
+                  <span className="ms-1.5 text-[10px] font-black text-amber-700 dark:text-amber-300">{calPct}%</span>
+                </bdi>
               </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.08]">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${calPct >= 90 ? "bg-emerald-400" : "bg-amber-400"}`}
+                  className={`h-full rounded-full transition-all duration-300 ${calPct >= 90 ? "bg-[var(--accent)]" : "bg-amber-500 dark:bg-amber-400"}`}
                   style={{ width: `${calPct}%` }}
                 />
               </div>
@@ -155,19 +155,19 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
 
             <div>
               <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 font-bold text-neutral-500">
-                  <Utensils className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="inline-flex items-center gap-1 font-bold text-[var(--muted-strong)]">
+                  <Utensils className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                   {t("البروتين", "Protein")}
                 </span>
-                <span className="tabular-nums">
+                <bdi dir="ltr" className="inline-block tabular-nums">
                   <strong className="font-black text-[var(--foreground)]">{Math.round(day.proteinGrams)}g</strong>
-                  <span className="text-[11px] font-semibold text-neutral-500"> / {day.proteinTargetGrams ? `${Math.round(day.proteinTargetGrams)}g` : "—"}</span>
-                  <span className="ms-1.5 text-[10px] font-black text-emerald-400">{proPct}%</span>
-                </span>
+                  <span className="text-[11px] font-semibold text-[var(--muted)]"> / {day.proteinTargetGrams ? `${Math.round(day.proteinTargetGrams)}g` : "—"}</span>
+                  <span className="ms-1.5 text-[10px] font-black text-emerald-700 dark:text-emerald-300">{proPct}%</span>
+                </bdi>
               </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.08]">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]">
                 <div
-                  className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                   style={{ width: `${proPct}%` }}
                 />
               </div>
@@ -175,11 +175,12 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
           </div>
 
           {macroTargets ? (
-            <p className="mt-3 text-[10px] font-semibold tabular-nums text-neutral-500">
-              {t(
-                `كارب مقترح ~${macroTargets.carbsGrams}g · دهون ~${macroTargets.fatGrams}g`,
-                `Target carbs ~${macroTargets.carbsGrams}g · fats ~${macroTargets.fatGrams}g`,
-              )}
+            <p className="mt-3 text-[10px] font-semibold text-[var(--muted)]">
+              {t("كارب مقترح ", "Target carbs ")}
+              <bdi dir="ltr" className="inline-block font-bold tabular-nums text-[var(--muted-strong)]">~{macroTargets.carbsGrams}g</bdi>
+              {" · "}
+              {t("دهون ", "fats ")}
+              <bdi dir="ltr" className="inline-block font-bold tabular-nums text-[var(--muted-strong)]">~{macroTargets.fatGrams}g</bdi>
             </p>
           ) : null}
         </Link>

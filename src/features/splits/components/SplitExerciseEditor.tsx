@@ -6,7 +6,7 @@ import { useLanguage } from "@/contexts/language-context";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
 import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
-import { getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
+import { getLocalizedErrorMessage, muscleLabel, setsLabel, translateExerciseName } from "@/lib/localization";
 import type { Exercise, UUID } from "@/types";
 import type { SplitExerciseWithDetails } from "../types";
 import {
@@ -77,9 +77,9 @@ export function SplitExerciseEditor({
         </div>
         <button type="button" onClick={() => canEdit && setEditing((value) => !value)} className="min-w-0 flex-1 text-start">
           <p className="truncate font-bold">{exerciseName}</p>
-          <p className="mt-0.5 truncate text-xs text-neutral-500">
-            {item.targetSets} {t("سِتات", "sets")} · {item.targetRepsMin}–{item.targetRepsMax} {t("عدات", "reps")} ·{" "}
-            <span className={effortHint.mode === "rir_1_2" ? "text-amber-300" : effortHint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+          <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
+            {setsLabel(item.targetSets, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{item.targetRepsMin}–{item.targetRepsMax}</bdi> {t("عدات", "reps")} ·{" "}
+            <span className={effortHint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : effortHint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
               {t(effortHint.badgeAr, effortHint.badgeEn)}
             </span>
           </p>

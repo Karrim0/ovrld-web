@@ -33,7 +33,7 @@ export default async function ProfilePage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.avatar_url} alt="" className="h-16 w-16 rounded-2xl border border-white/10 object-cover" />
           ) : (
-            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-300 text-neutral-950"><UserRound className="h-7 w-7" /></span>
+            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--accent)] text-[var(--accent-contrast)]"><UserRound className="h-7 w-7" /></span>
           )}
           <div className="min-w-0 flex-1"><h2 className="truncate text-xl font-black">{displayName}</h2><p className="mt-0.5 truncate text-xs text-neutral-500">{user.email}</p></div>
         </section>
@@ -41,8 +41,8 @@ export default async function ProfilePage() {
         <ProfileCompletenessCard snapshot={completeness} />
 
         <section className="gc-list-panel">
-          <Link href="/profile/settings" className="gc-list-row"><Settings className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("إعدادات الحساب والتدريب", "Account & training settings")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600 ltr:rotate-90" /></Link>
-          <Link href="/progress/gain" className="gc-list-row"><Sparkles className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("مسار الأكل وتطور الجسم", "Body & nutrition track")}</span><span className="gc-mini-badge">{t("اختياري", "Optional")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600 ltr:rotate-90" /></Link>
+          <Link href="/profile/settings" className="gc-list-row"><Settings className="h-4 w-4 text-[var(--accent-strong)]" /><span className="min-w-0 flex-1 font-bold">{t("إعدادات الحساب والتدريب", "Account & training settings")}</span><ArrowUpLeft className="h-4 w-4 text-[var(--muted)] ltr:rotate-90" /></Link>
+          <Link href="/progress/gain" className="gc-list-row"><Sparkles className="h-4 w-4 text-[var(--accent-strong)]" /><span className="min-w-0 flex-1 font-bold">{t("مسار الأكل وتطور الجسم", "Body & nutrition track")}</span><span className="gc-mini-badge">{t("اختياري", "Optional")}</span><ArrowUpLeft className="h-4 w-4 text-[var(--muted)] ltr:rotate-90" /></Link>
         </section>
 
         <section>

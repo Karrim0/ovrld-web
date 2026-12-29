@@ -23,11 +23,13 @@ describe("exercise-guidance", () => {
   it("distinguishes single-set failure vs multi-set near failure for safe isolations", () => {
     const hipThrust = getExerciseEffortHint("Hip Thrust", 3);
     expect(hipThrust.mode).toBe("failure");
-    expect(hipThrust.badgeEn).toContain("0–1 RIR");
+    expect(hipThrust.badgeEn).toBe("Near failure");
+    expect(hipThrust.tipEn).toContain("0–1 RIR");
 
     const curl = getExerciseEffortHint("Dumbbell Bicep Curl", 1);
     expect(curl.mode).toBe("failure");
-    expect(curl.badgeEn).toContain("0 RIR");
+    expect(curl.badgeEn).toBe("To failure");
+    expect(curl.tipEn).toContain("0 RIR");
   });
 
   it("builds an encoded YouTube tutorial search URL", () => {

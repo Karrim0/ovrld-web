@@ -228,10 +228,10 @@ export function BebaSplitPromptModal({ userId }: { userId: UUID }) {
                 <strong className="block truncate text-xs font-extrabold">
                   {translateExerciseName(exercise.name, language)}
                 </strong>
-                <span className="mt-0.5 block truncate text-[11px] font-semibold text-neutral-500">
-                  {muscleLabel(exercise.primaryMuscle, language)} · {exercise.repsMin}–{exercise.repsMax}{" "}
+                <span className="mt-0.5 block truncate text-[11px] font-semibold text-[var(--muted)]">
+                  {muscleLabel(exercise.primaryMuscle, language)} · <bdi dir="ltr" className="inline-block tabular-nums">{exercise.repsMin}–{exercise.repsMax}</bdi>{" "}
                   {t("عدات", "reps")} ·{" "}
-                  <span className={hint.mode === "rir_1_2" ? "text-amber-400" : hint.mode === "control" ? "text-sky-400" : "text-emerald-400"}>
+                  <span className={hint.mode === "rir_1_2" ? "font-bold text-amber-700 dark:text-amber-300" : hint.mode === "control" ? "font-bold text-sky-700 dark:text-sky-300" : "font-bold text-emerald-700 dark:text-emerald-300"}>
                     {t(hint.badgeAr, hint.badgeEn)}
                   </span>
                 </span>

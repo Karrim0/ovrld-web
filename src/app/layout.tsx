@@ -1,9 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { APP_CONFIG } from "@/config/app";
 import { STORAGE_KEYS } from "@/config/storage";
 import { getServerLanguage } from "@/lib/localization/server";
 import "./globals.css";
+
+const arabicFont = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-arabic",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -67,7 +75,7 @@ export default async function RootLayout({
       dir={dir}
       data-gc-language={language}
       suppressHydrationWarning
-      className="light h-full antialiased"
+      className={`${arabicFont.variable} light h-full antialiased`}
       data-scroll-behavior="smooth"
     >
       <head>

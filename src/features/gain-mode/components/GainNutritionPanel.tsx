@@ -412,12 +412,12 @@ export function GainNutritionPanel({
       {macroTargets ? (
         <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
           <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] px-3 py-2">
-            <span className="font-bold text-neutral-500">{t("كارب مقترح", "Target carbs")}</span>
-            <strong className="tabular-nums text-sky-400">~{macroTargets.carbsGrams}g</strong>
+            <span className="font-bold text-[var(--muted)]">{t("كارب مقترح", "Target carbs")}</span>
+            <bdi dir="ltr" className="inline-block font-black tabular-nums text-sky-700 dark:text-sky-300">~{macroTargets.carbsGrams}g</bdi>
           </div>
           <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] px-3 py-2">
-            <span className="font-bold text-neutral-500">{t("دهون صحية", "Healthy fats")}</span>
-            <strong className="tabular-nums text-amber-400">~{macroTargets.fatGrams}g</strong>
+            <span className="font-bold text-[var(--muted)]">{t("دهون صحية", "Healthy fats")}</span>
+            <bdi dir="ltr" className="inline-block font-black tabular-nums text-amber-700 dark:text-amber-300">~{macroTargets.fatGrams}g</bdi>
           </div>
         </div>
       ) : null}
@@ -510,9 +510,9 @@ export function GainNutritionPanel({
               className="gc-quick-food-card disabled:opacity-50"
             >
               <span className="min-w-0 flex-1 text-start">
-                <strong className="block truncate text-[11px] font-extrabold">{t(item.nameAr, item.nameEn)}</strong>
-                <small className="block truncate text-[10px] font-semibold text-neutral-500">
-                  {Math.round(item.caloriesKcal * portion)} kcal · {numberText(Math.round(item.proteinGrams * portion * 10) / 10)}g
+                <strong className="line-clamp-2 text-[11px] font-extrabold leading-4">{t(item.nameAr, item.nameEn)}</strong>
+                <small className="mt-0.5 block text-[10px] font-semibold text-[var(--muted)]">
+                  <bdi dir="ltr" className="inline-block tabular-nums">{Math.round(item.caloriesKcal * portion)} kcal · {numberText(Math.round(item.proteinGrams * portion * 10) / 10)}g</bdi>
                 </small>
               </span>
               <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
@@ -555,7 +555,7 @@ export function GainNutritionPanel({
                           <strong className="block min-w-0 truncate text-xs">{entry.label || t("تسجيل", "Entry")}</strong>
                           {entry.source !== "manual" ? <span className="gc-entry-source">{entry.source === "ai" ? "AI" : t("محفوظة", "Saved")}</span> : null}
                         </span>
-                        <span className="text-[10px] tabular-nums text-neutral-500">{entry.caloriesKcal} kcal · {numberText(entry.proteinGrams)}g {t("بروتين", "protein")}</span>
+                        <span className="text-[10px] text-[var(--muted)]"><bdi dir="ltr" className="inline-block tabular-nums">{entry.caloriesKcal} kcal · {numberText(entry.proteinGrams)}g</bdi> {t("بروتين", "protein")}</span>
                       </span>
                       <button type="button" disabled={busy} onClick={() => startEdit(entry)} aria-label={t("عدّل التسجيل", "Edit entry")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-emerald-400/10 hover:text-emerald-400"><Pencil className="h-3.5 w-3.5" /></button>
                       <button type="button" disabled={busy} onClick={() => void removeEntry(entry.id)} aria-label={t("امسح التسجيل", "Delete entry")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-red-400/10 hover:text-red-400"><Trash2 className="h-3.5 w-3.5" /></button>
