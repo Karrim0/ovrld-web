@@ -43,6 +43,8 @@ import { useRestTimer } from "@/contexts/rest-timer-context";
 import { useLanguage } from "@/contexts/language-context";
 import { fetchExerciseLibrary } from "@/features/exercises/services/exercise.service";
 import { CustomExerciseForm } from "@/features/exercises/components/CustomExerciseForm";
+import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
+import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import {
   addSplitExercise,
@@ -1024,6 +1026,7 @@ export function ActiveWorkoutClient() {
               </div>
               <h1 className="mt-1 truncate text-xl font-black tracking-[-0.025em]">{translateExerciseName(currentExercise.exercise.name, language)}</h1>
             </div>
+            <ExerciseVideoButton name={currentExercise.exercise.name} />
           </div>
 
           <div className="gc-gym-context-line">
@@ -1034,6 +1037,24 @@ export function ActiveWorkoutClient() {
             </span>
             {progressionSuggestion ? <span className="gc-gym-context-next">{ar ? "التالي" : "Next"}: {progressionSuggestion.label}</span> : null}
           </div>
+
+          {(() => {
+            const effortHint = getExerciseEffortHint(
+              currentExercise.exercise.name,
+              currentExercise.sets.filter((s) => !s.isWarmup).length,
+            );
+            const toneClass = effortHint.mode === "rir_1_2"
+              ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
+              : effortHint.mode === "control"
+                ? "border-sky-400/20 bg-sky-400/10 text-sky-300"
+                : "border-emerald-400/20 bg-emerald-400/10 text-emerald-300";
+            return (
+              <div className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-4 ${toneClass}`}>
+                <strong className="shrink-0 font-black">{ar ? effortHint.badgeAr : effortHint.badgeEn}</strong>
+                <span className="text-neutral-300/90">· {ar ? effortHint.tipAr : effortHint.tipEn}</span>
+              </div>
+            );
+          })()}
 
           <ExerciseSetupNoteBar exerciseId={currentExercise.exerciseId} />
 

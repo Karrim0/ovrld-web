@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpLeft, Flame, Scale, Sparkles, Utensils } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { STORAGE_KEYS } from "@/config/storage";
+import { HomeLogDataAction } from "@/features/dashboard/components/HomeLogDataAction";
 import { formatWeight } from "@/lib/utils/format";
 import type { UUID } from "@/types";
 import { fetchGainModeSnapshot, getDailyNutritionStatus } from "../services/gain-mode.service";
@@ -34,7 +35,7 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
   }, [language, refreshTick, userId]);
 
   if (snapshot === undefined) return <div className="h-32 animate-pulse rounded-[18px] border border-[var(--border)] bg-[var(--surface-elevated)]" />;
-  if (!snapshot) return null;
+  if (!snapshot) return <HomeLogDataAction userId={userId} compact />;
 
   const day = snapshot.todayNutrition;
   const latest = snapshot.body.latest;
@@ -42,9 +43,9 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
   return (
     <section className="gc-daily-panel gc-home-gain-card overflow-hidden">
       <div className="flex items-center gap-3 px-4 py-3">
-        <span className="gc-home-gain-icon grid h-9 w-9 shrink-0 place-items-center rounded-xl"><Sparkles className="h-4 w-4" /></span>
+        <span className="gc-home-gain-icon grid h-9 w-9 shrink-0 place-items-center rounded-xl"><Utensils className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2"><strong className="text-sm">Gain Mode</strong><span className="gc-mini-badge">{t("زيادة الوزن", "Lean gain")}</span></div>
+          <div className="flex items-center gap-2"><strong className="text-sm">{t("الأكل وتطور الجسم", "Food & body progress")}</strong><span className="gc-mini-badge">{t("مسار نشط", "Active")}</span></div>
           <p className="mt-0.5 truncate text-xs font-semibold text-neutral-500">
             {snapshot.nutritionAvailable
               ? getDailyNutritionStatus(snapshot, language)
@@ -61,7 +62,7 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
 
       <div className="grid grid-cols-[1fr_auto] gap-2 p-3">
         <Link href="/progress/gain/nutrition" className="gc-compact-action"><span>{t("سجّل أكلك", "Log food")}</span><ArrowUpLeft className="h-4 w-4 ltr:rotate-90" /></Link>
-        <Link href="/progress/gain" className="gc-compact-action gc-compact-action-muted px-3" aria-label={t("افتح Gain Mode", "Open Gain Mode")}><Sparkles className="h-4 w-4" /></Link>
+        <Link href="/progress/body" className="gc-compact-action gc-compact-action-muted px-3" aria-label={t("تطور الجسم والقياسات", "Body & measurements")}><Sparkles className="h-4 w-4" /></Link>
       </div>
     </section>
   );

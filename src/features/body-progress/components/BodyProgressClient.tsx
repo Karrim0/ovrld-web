@@ -19,7 +19,6 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
-  Utensils,
   X,
 } from "lucide-react";
 import { STORAGE_KEYS } from "@/config/storage";
@@ -45,7 +44,7 @@ import { BodyShapeOverview } from "./BodyShapeOverview";
 
 const GOAL_TYPE_OPTIONS: Array<{ value: BodyGoalType; ar: string; en: string }> = [
   { value: "muscle_gain", ar: "زيادة عضل", en: "Muscle gain" },
-  { value: "gain_weight", ar: "زيادة وزن (Gain Mode)", en: "Gain weight (Gain Mode)" },
+  { value: "gain_weight", ar: "زيادة وزن متناسقة", en: "Lean weight gain" },
   { value: "lose_weight", ar: "تنشيف / خسارة وزن", en: "Fat loss / cut" },
   { value: "recomposition", ar: "إعادة تشكيل الجسم", en: "Recomposition" },
   { value: "maintain_weight", ar: "تثبيت الوزن", en: "Maintain weight" },
@@ -445,16 +444,6 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
         <button type="button" onClick={() => selectView("measurements")} className={activeView === "measurements" ? "gc-body-view-tab-active" : ""}>{t("القياسات", "Measurements")}</button>
       </div>
 
-      {/* Unified Food + Weight shortcut */}
-      <Link href="/progress/gain/nutrition" className="gc-list-panel flex items-center gap-3 p-3.5 transition hover:border-[var(--accent)]">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400/10 text-amber-400"><Utensils className="h-4 w-4" /></span>
-        <span className="min-w-0 flex-1">
-          <strong className="block text-sm font-black">{t("تسجيل الأكل والسعرات", "Log food & calories")}</strong>
-          <small className="block text-[11px] font-semibold text-neutral-500">{t("اربط أكلك اليومي مع متوسط وزنك", "Pair daily intake with your weight trend")}</small>
-        </span>
-        <ArrowUpLeft className="h-4 w-4 shrink-0 text-neutral-500 ltr:rotate-90" />
-      </Link>
-
       {activeView === "overview" ? (
         <BodyShapeOverview snapshot={snapshot} sex={profileSex} />
       ) : activeView === "measurements" ? (
@@ -655,7 +644,7 @@ export function BodyProgressClient({ userId }: { userId: UUID }) {
 
             <div className="mt-4 grid gap-2 min-[390px]:grid-cols-2">
               <button type="button" disabled={busy} onClick={() => void saveGoalSettings()} className="gc-primary-button w-full disabled:opacity-50"><Save className="h-4 w-4" /> {t("احفظ الهدف", "Save goal")}</button>
-              <Link href="/progress/gain" className="gc-secondary-button w-full"><Sparkles className="h-4 w-4 text-emerald-300" /> {snapshot.goal?.goalType === "gain_weight" ? t("إعداد Gain Mode", "Gain Mode") : t("فعّل Gain Mode", "Enable Gain Mode")} <ArrowUpLeft className="h-4 w-4 ltr:rotate-90" /></Link>
+              <Link href="/progress/gain" className="gc-secondary-button w-full"><Sparkles className="h-4 w-4 text-emerald-300" /> {t("مسار الأكل والجسم", "Nutrition track")} <ArrowUpLeft className="h-4 w-4 ltr:rotate-90" /></Link>
             </div>
           </section>
 

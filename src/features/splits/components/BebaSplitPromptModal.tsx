@@ -6,6 +6,8 @@ import { Check, Dumbbell, Flame, Loader2, Sparkles, X } from "lucide-react";
 import { STORAGE_KEYS } from "@/config/storage";
 import { useLanguage } from "@/contexts/language-context";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
+import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
+import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
 import { getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
 import type { UUID } from "@/types";
 import {
@@ -217,7 +219,9 @@ export function BebaSplitPromptModal({ userId }: { userId: UUID }) {
         </div>
 
         <ul className="gc-beba-preview-list mt-3" aria-label={t("تمارين اليوم", "Day exercises")}>
-          {currentTab.exercises.map((exercise) => (
+          {currentTab.exercises.map((exercise) => {
+            const hint = getExerciseEffortHint(exercise.name, exercise.sets);
+            return (
             <li key={exercise.name} className="gc-beba-preview-row">
               <ExercisePhoto name={exercise.name} muscle={exercise.primaryMuscle} size="sm" />
               <div className="min-w-0 flex-1">
@@ -226,9 +230,13 @@ export function BebaSplitPromptModal({ userId }: { userId: UUID }) {
                 </strong>
                 <span className="mt-0.5 block truncate text-[11px] font-semibold text-neutral-500">
                   {muscleLabel(exercise.primaryMuscle, language)} · {exercise.repsMin}–{exercise.repsMax}{" "}
-                  {t("عدات", "reps")}
+                  {t("عدات", "reps")} ·{" "}
+                  <span className={hint.mode === "rir_1_2" ? "text-amber-400" : hint.mode === "control" ? "text-sky-400" : "text-emerald-400"}>
+                    {t(hint.badgeAr, hint.badgeEn)}
+                  </span>
                 </span>
               </div>
+              <ExerciseVideoButton name={exercise.name} compact />
               <span className="gc-beba-sets-pill shrink-0">
                 {exercise.sets === 1 ? (
                   <><Dumbbell className="h-3 w-3" /> {t("1 سِت", "1 set")}</>
@@ -237,7 +245,8 @@ export function BebaSplitPromptModal({ userId }: { userId: UUID }) {
                 )}
               </span>
             </li>
-          ))}
+            );
+          })}
         </ul>
 
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--surface-overlay)] px-3 py-2 text-[11px] font-semibold text-neutral-500">

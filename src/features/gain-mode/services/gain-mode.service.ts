@@ -109,6 +109,15 @@ export async function saveGainModeProfile(userId: UUID, input: SaveGainModeProfi
   return mapProfile(data as GainModeRow);
 }
 
+export async function pauseGainModeProfile(userId: UUID): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("gain_mode_profiles")
+    .update({ status: "paused" })
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}
+
 export async function fetchGainModeProfile(userId: UUID): Promise<GainModeProfile | null> {
   const supabase = createClient();
   const { data, error } = await supabase

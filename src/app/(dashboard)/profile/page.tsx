@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpLeft, Dumbbell, Scale, Settings, Sparkles, UserRound } from "lucide-react";
+import { ArrowUpLeft, Settings, Sparkles, UserRound } from "lucide-react";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { LanguageSwitcher } from "@/components/localization/LanguageSwitcher";
@@ -41,10 +41,8 @@ export default async function ProfilePage() {
         <ProfileCompletenessCard snapshot={completeness} />
 
         <section className="gc-list-panel">
-          <Link href="/profile/settings" className="gc-list-row"><Settings className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("الحساب", "Account settings")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
-          <Link href="/progress/gain" className="gc-list-row"><Sparkles className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">Gain Mode</span><span className="gc-mini-badge">GOAL</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
-          <Link href="/progress/body" className="gc-list-row"><Scale className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("الجسم والوزن", "Body & weight")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
-          <Link href="/split/personal" className="gc-list-row"><Dumbbell className="h-4 w-4 text-neutral-400" /><span className="min-w-0 flex-1 font-bold">{t("جدول التمرين", "Training split")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600" /></Link>
+          <Link href="/profile/settings" className="gc-list-row"><Settings className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("إعدادات الحساب والتدريب", "Account & training settings")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600 ltr:rotate-90" /></Link>
+          <Link href="/progress/gain" className="gc-list-row"><Sparkles className="h-4 w-4 text-emerald-300" /><span className="min-w-0 flex-1 font-bold">{t("مسار الأكل وتطور الجسم", "Body & nutrition track")}</span><span className="gc-mini-badge">{t("اختياري", "Optional")}</span><ArrowUpLeft className="h-4 w-4 text-neutral-600 ltr:rotate-90" /></Link>
         </section>
 
         <section>

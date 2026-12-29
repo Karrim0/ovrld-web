@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, MoreVertical, Save, Trash2 } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
+import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
+import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
 import { getLocalizedErrorMessage, muscleLabel, translateExerciseName } from "@/lib/localization";
 import type { Exercise, UUID } from "@/types";
 import type { SplitExerciseWithDetails } from "../types";
@@ -43,6 +45,7 @@ export function SplitExerciseEditor({
   const [busy, setBusy] = useState(false);
   const [replacementId, setReplacementId] = useState("");
   const exerciseName = translateExerciseName(item.exercise.name, language);
+  const effortHint = getExerciseEffortHint(item.exercise.name, item.targetSets);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -75,9 +78,13 @@ export function SplitExerciseEditor({
         <button type="button" onClick={() => canEdit && setEditing((value) => !value)} className="min-w-0 flex-1 text-start">
           <p className="truncate font-bold">{exerciseName}</p>
           <p className="mt-0.5 truncate text-xs text-neutral-500">
-            {item.targetSets} {t("سِتات", "sets")} · {item.targetRepsMin}–{item.targetRepsMax} {t("عدات", "reps")} · {muscleLabel(item.exercise.primaryMuscle, language)}
+            {item.targetSets} {t("سِتات", "sets")} · {item.targetRepsMin}–{item.targetRepsMax} {t("عدات", "reps")} ·{" "}
+            <span className={effortHint.mode === "rir_1_2" ? "text-amber-300" : effortHint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+              {t(effortHint.badgeAr, effortHint.badgeEn)}
+            </span>
           </p>
         </button>
+        <ExerciseVideoButton name={item.exercise.name} compact />
         {canEdit ? (
           <details className="gc-exercise-desktop-menu relative shrink-0">
             <summary className="gc-icon-button list-none [&::-webkit-details-marker]:hidden" aria-label={t("خيارات التمرين", "Exercise options")}>

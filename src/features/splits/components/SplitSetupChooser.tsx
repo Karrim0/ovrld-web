@@ -16,6 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
+import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
+import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
 import {
   BEBA_SPLIT_LOWER_A_EXERCISES,
   BEBA_SPLIT_LOWER_B_EXERCISES,
@@ -151,17 +153,24 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
                 ))}
               </div>
               <ul className="gc-beba-preview-list">
-                {activeBebaTab.exercises.map((exercise) => (
+                {activeBebaTab.exercises.map((exercise) => {
+                  const hint = getExerciseEffortHint(exercise.name, exercise.sets);
+                  return (
                   <li key={exercise.name} className="gc-beba-preview-row">
                     <ExercisePhoto name={exercise.name} muscle={exercise.primaryMuscle} size="sm" />
                     <div className="min-w-0 flex-1">
                       <strong className="block truncate text-xs font-extrabold">{translateExerciseName(exercise.name, language)}</strong>
                       <span className="block truncate text-[10px] font-semibold text-neutral-500">
-                        {muscleLabel(exercise.primaryMuscle, language)} · {exercise.sets} {ar ? (exercise.sets === 1 ? "سِت" : "سِتات") : (exercise.sets === 1 ? "set" : "sets")} · {exercise.repsMin}–{exercise.repsMax}
+                        {muscleLabel(exercise.primaryMuscle, language)} · {exercise.sets} {ar ? (exercise.sets === 1 ? "سِت" : "سِتات") : (exercise.sets === 1 ? "set" : "sets")} · {exercise.repsMin}–{exercise.repsMax} ·{" "}
+                        <span className={hint.mode === "rir_1_2" ? "text-amber-400" : hint.mode === "control" ? "text-sky-400" : "text-emerald-400"}>
+                          {ar ? hint.badgeAr : hint.badgeEn}
+                        </span>
                       </span>
                     </div>
+                    <ExerciseVideoButton name={exercise.name} compact />
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </div>
           ) : null}
@@ -173,7 +182,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-sm font-black">{ar ? gainPlan.titleAr : gainPlan.titleEn}</strong>
-                <span className="gc-plan-recommended-badge">{ar ? "مقترح لـ Gain Mode" : "Recommended for Gain Mode"}</span>
+                <span className="gc-plan-recommended-badge">{ar ? "مناسب لزيادة الوزن" : "Lean gain"}</span>
                 {gainPlan.womenFocused ? <span className="gc-plan-women-badge">{ar ? "موجّه للبنات" : "Women-focused"}</span> : null}
               </div>
               <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? gainPlan.detailAr : gainPlan.detailEn}</p>
@@ -260,7 +269,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
                     <span className="flex flex-wrap items-center gap-1.5">
                       <strong className="text-sm">{ar ? starter.titleAr : starter.titleEn}</strong>
                       {starter.featured ? <span className="gc-beba-pill">{ar ? "بيبه سبليت" : "Featured"}</span> : null}
-                      {starter.recommendedForGain ? <span className="gc-plan-recommended-badge">Gain Mode</span> : null}
+                      {starter.recommendedForGain ? <span className="gc-plan-recommended-badge">{ar ? "زيادة وزن" : "Lean gain"}</span> : null}
                       {starter.womenFocused ? <span className="gc-plan-women-badge">{ar ? "للبنات" : "Women"}</span> : null}
                     </span>
                     <small className="mt-1 block text-xs leading-5 text-neutral-500">{ar ? starter.detailAr : starter.detailEn}</small>
