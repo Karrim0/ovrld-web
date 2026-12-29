@@ -22,6 +22,30 @@ function buildAuthRedirect(path: string): string {
   return new URL(path, `${getAppOrigin()}/`).toString();
 }
 
+export function getSafeAuthNextPath(value: string | null | undefined, fallback = "/dashboard"): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return fallback;
+  }
+  if (value.startsWith("/login") || value.startsWith("/register")) {
+    return fallback;
+  }
+  return value;
+}
+
+export async function signInWithGoogle(nextPath?: string | null) {
+  const supabase = createClient();
+  const safeNext = getSafeAuthNextPath(nextPath, "/dashboard");
+  return supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: buildAuthRedirect(`/auth/callback?next=${encodeURIComponent(safeNext)}`),
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  });
+}
+
 export async function signInWithPassword({ email, password }: LoginInput) {
   const supabase = createClient();
   return supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });

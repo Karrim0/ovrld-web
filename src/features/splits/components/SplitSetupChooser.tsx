@@ -18,6 +18,14 @@ import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
 import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
 import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
 import {
+  ARNOLD_UL_CHEST_BACK_EXERCISES,
+  ARNOLD_UL_LEGS_CORE_EXERCISES,
+  ARNOLD_UL_LOWER_EXERCISES,
+  ARNOLD_UL_SHOULDERS_ARMS_EXERCISES,
+  ARNOLD_UL_SPLIT_PLAN,
+  ARNOLD_UL_UPPER_EXERCISES,
+} from "../constants/arnold-ul-split";
+import {
   BEBA_SPLIT_LOWER_A_EXERCISES,
   BEBA_SPLIT_LOWER_B_EXERCISES,
   BEBA_SPLIT_UPPER_EXERCISES,
@@ -38,6 +46,10 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   const [starterOpen, setStarterOpen] = useState(false);
   const [bebaPreviewOpen, setBebaPreviewOpen] = useState(false);
   const [bebaPreviewTab, setBebaPreviewTab] = useState<"lower_a" | "upper" | "lower_b">("lower_a");
+  const [arnoldPreviewOpen, setArnoldPreviewOpen] = useState(false);
+  const [arnoldPreviewTab, setArnoldPreviewTab] = useState<
+    "chest_back" | "legs_core" | "shoulders_arms" | "upper" | "lower"
+  >("chest_back");
   const [busyKey, setBusyKey] = useState<StarterPlanKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +60,47 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   ];
   const activeBebaTab = bebaTabs.find((tab) => tab.key === bebaPreviewTab) ?? bebaTabs[0];
 
+  const arnoldTabs = [
+    {
+      key: "chest_back" as const,
+      title: ar ? "بنج وظهر" : "Chest & Back",
+      dayLabel: ar ? "السبت" : "Sat",
+      notes: ARNOLD_UL_SPLIT_PLAN.days[0]?.notes ?? "",
+      exercises: ARNOLD_UL_CHEST_BACK_EXERCISES,
+    },
+    {
+      key: "legs_core" as const,
+      title: ar ? "رجل وكور" : "Legs & Core",
+      dayLabel: ar ? "الأحد" : "Sun",
+      notes: ARNOLD_UL_SPLIT_PLAN.days[1]?.notes ?? "",
+      exercises: ARNOLD_UL_LEGS_CORE_EXERCISES,
+    },
+    {
+      key: "shoulders_arms" as const,
+      title: ar ? "كتف ودراع" : "Shoulders & Arms",
+      dayLabel: ar ? "الاتنين" : "Mon",
+      notes: ARNOLD_UL_SPLIT_PLAN.days[2]?.notes ?? "",
+      exercises: ARNOLD_UL_SHOULDERS_ARMS_EXERCISES,
+    },
+    {
+      key: "upper" as const,
+      title: ar ? "أبر" : "Upper",
+      dayLabel: ar ? "الأربع" : "Wed",
+      notes: ARNOLD_UL_SPLIT_PLAN.days[4]?.notes ?? "",
+      exercises: ARNOLD_UL_UPPER_EXERCISES,
+    },
+    {
+      key: "lower" as const,
+      title: ar ? "لوور" : "Lower",
+      dayLabel: ar ? "الخميس" : "Thu",
+      notes: ARNOLD_UL_SPLIT_PLAN.days[5]?.notes ?? "",
+      exercises: ARNOLD_UL_LOWER_EXERCISES,
+    },
+  ];
+  const activeArnoldTab = arnoldTabs.find((tab) => tab.key === arnoldPreviewTab) ?? arnoldTabs[0];
+
   const bebaPlan = STARTERS.find((plan) => plan.key === "beba_split_4") ?? STARTERS[0];
+  const arnoldPlan = STARTERS.find((plan) => plan.key === "arnold_ul_5");
 
   async function apply(key: StarterPlanKey) {
     const selected = STARTERS.find((plan) => plan.key === key);
@@ -172,6 +224,101 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
           ) : null}
         </div>
 
+        {arnoldPlan ? (
+          <div className="gc-plan-recommended mt-3">
+            <div className="flex items-start gap-3">
+              <span className="gc-plan-recommended-mark"><Dumbbell className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="text-sm font-black">{ar ? arnoldPlan.titleAr : arnoldPlan.titleEn}</strong>
+                  <span className="gc-beba-pill">{ar ? "جدول مميز" : "Featured"}</span>
+                  <span className="gc-plan-chip"><bdi dir="ltr">5</bdi> {ar ? "أيام" : "days"}</span>
+                </div>
+                <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{ar ? arnoldPlan.detailAr : arnoldPlan.detailEn}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {arnoldTabs.map((tab) => (
+                    <span key={tab.key} className="gc-plan-chip">
+                      {tab.dayLabel} · {tab.title} · <bdi dir="ltr">{tab.exercises.length}</bdi>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+              <button
+                type="button"
+                disabled={Boolean(busyKey)}
+                onClick={() => void apply("arnold_ul_5")}
+                className="gc-primary-button w-full"
+              >
+                {busyKey === "arnold_ul_5" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
+                {busyKey === "arnold_ul_5"
+                  ? ar ? "بنجهز أرنولد + أبر / لوور…" : "Preparing Arnold + Upper / Lower…"
+                  : ar ? "طبّق أرنولد + أبر / لوور" : "Apply Arnold + Upper / Lower"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setArnoldPreviewOpen((value) => !value)}
+                className="gc-secondary-button px-3"
+                aria-expanded={arnoldPreviewOpen}
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${arnoldPreviewOpen ? "rotate-180" : ""}`} />
+                {ar ? "معاينة التمارين" : "Preview"}
+              </button>
+            </div>
+            {arnoldPreviewOpen ? (
+              <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
+                <div className="flex gap-1 overflow-x-auto rounded-xl bg-[var(--surface-soft)] p-1">
+                  {arnoldTabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setArnoldPreviewTab(tab.key)}
+                      className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-black transition ${
+                        tab.key === arnoldPreviewTab
+                          ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                          : "text-[var(--muted-strong)]"
+                      }`}
+                    >
+                      {tab.title} · <bdi dir="ltr">{tab.exercises.length}</bdi>
+                    </button>
+                  ))}
+                </div>
+                {activeArnoldTab.notes ? (
+                  <p className="rounded-xl bg-[var(--surface-soft)] px-3 py-2 text-[11px] font-semibold leading-5 text-[var(--muted-strong)]">
+                    {activeArnoldTab.notes}
+                  </p>
+                ) : null}
+                <ol className="gc-beba-preview-list">
+                  {activeArnoldTab.exercises.map((exercise, index) => (
+                    <li key={`${activeArnoldTab.key}-${exercise.name}`} className="gc-beba-preview-row">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[var(--surface-soft)] text-[11px] font-black text-[var(--muted-strong)] tabular-nums">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <strong className="truncate text-xs font-extrabold">{translateExerciseName(exercise.name, language)}</strong>
+                          {exercise.notes ? (
+                            <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--muted-strong)]">
+                              {ar ? exercise.notes : "Optional"}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="block truncate text-[10px] font-semibold text-[var(--muted)]">
+                          {muscleLabel(exercise.primaryMuscle, language)}
+                        </span>
+                      </div>
+                      <span className="gc-beba-sets-pill shrink-0">
+                        {setsLabel(exercise.sets, language)} · <bdi dir="ltr" className="tabular-nums">{exercise.repsMin}–{exercise.repsMax}</bdi>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <button type="button" disabled={Boolean(busyKey)} onClick={() => setStarterOpen(true)} className="gc-plan-path-card">
             <span className="gc-plan-path-icon"><LayoutTemplate className="h-4.5 w-4.5" /></span>
@@ -225,7 +372,7 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
                   <span className="min-w-0 flex-1 text-start">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <strong className="text-sm">{ar ? starter.titleAr : starter.titleEn}</strong>
-                      {starter.featured ? <span className="gc-beba-pill">{ar ? "بيبه سبليت" : "Featured"}</span> : null}
+                      {starter.featured ? <span className="gc-beba-pill">{ar ? "جدول مميز" : "Featured"}</span> : null}
                       {starter.recommendedForGain ? <span className="gc-plan-recommended-badge">{ar ? "زيادة وزن" : "Lean gain"}</span> : null}
                       {starter.womenFocused ? <span className="gc-plan-women-badge">{ar ? "للبنات" : "Women"}</span> : null}
                     </span>

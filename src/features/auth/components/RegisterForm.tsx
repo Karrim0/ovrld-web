@@ -11,6 +11,7 @@ import { getLocalizedErrorMessage } from "@/lib/localization";
 import { registerSchema, type RegisterInput } from "../schemas/register.schema";
 import { resendSignUpEmail, signUpWithPassword } from "../services/auth.service";
 import { AuthSubmitMessage } from "./AuthSubmitMessage";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export interface RegisterFormProps {
   onSubmit?: (data: RegisterInput) => Promise<void> | void;
@@ -117,39 +118,52 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
+    <div className="flex flex-col gap-4">
+      <GoogleSignInButton
+        nextPath="/dashboard"
+        disabled={isSubmitting}
+        onError={setSubmitError}
+      />
+
+      <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)]" aria-hidden="true">
+        <span className="h-px flex-1 bg-[var(--border)]" />
+        <span>{t("أو بالإيميل", "or with email")}</span>
+        <span className="h-px flex-1 bg-[var(--border)]" />
+      </div>
+
+      <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
       <div>
-        <label htmlFor="displayName" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("الاسم", "Name")}</label>
+        <label htmlFor="displayName" className="mb-1.5 block text-sm font-bold text-[var(--muted-strong)]">{t("الاسم", "Name")}</label>
         <input id="displayName" autoComplete="name" className="gc-input" {...register("displayName")} />
         {errors.displayName?.message ? (
-          <p className="mt-1.5 text-xs font-semibold text-red-400">
+          <p className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
             {getLocalizedErrorMessage(errors.displayName.message, language, errors.displayName.message, "Enter a valid name (at least 2 characters).")}
           </p>
         ) : null}
       </div>
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("الإيميل", "Email")}</label>
+        <label htmlFor="email" className="mb-1.5 block text-sm font-bold text-[var(--muted-strong)]">{t("الإيميل", "Email")}</label>
         <input id="email" type="email" autoComplete="email" className="gc-input" {...register("email")} />
         {errors.email?.message ? (
-          <p className="mt-1.5 text-xs font-semibold text-red-400">
+          <p className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
             {getLocalizedErrorMessage(errors.email.message, language, errors.email.message, "Enter a valid email address.")}
           </p>
         ) : null}
       </div>
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("الباسورد", "Password")}</label>
+        <label htmlFor="password" className="mb-1.5 block text-sm font-bold text-[var(--muted-strong)]">{t("الباسورد", "Password")}</label>
         <input id="password" type="password" autoComplete="new-password" className="gc-input" {...register("password")} />
         {errors.password?.message ? (
-          <p className="mt-1.5 text-xs font-semibold text-red-400">
+          <p className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
             {getLocalizedErrorMessage(errors.password.message, language, errors.password.message, "Password must be at least 8 characters.")}
           </p>
         ) : null}
       </div>
       <div>
-        <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-semibold text-neutral-300">{t("أكد الباسورد", "Confirm password")}</label>
+        <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-bold text-[var(--muted-strong)]">{t("أكد الباسورد", "Confirm password")}</label>
         <input id="confirmPassword" type="password" autoComplete="new-password" className="gc-input" {...register("confirmPassword")} />
         {errors.confirmPassword?.message ? (
-          <p className="mt-1.5 text-xs font-semibold text-red-400">
+          <p className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
             {getLocalizedErrorMessage(errors.confirmPassword.message, language, errors.confirmPassword.message, "Passwords do not match.")}
           </p>
         ) : null}
@@ -161,10 +175,11 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
         {isSubmitting ? t("بنعمل الحساب…", "Creating account…") : t("اعمل حساب", "Create account")}
       </button>
 
-      <p className="text-sm text-neutral-400">
+      <p className="text-sm text-[var(--muted)]">
         {t("عندك حساب بالفعل؟", "Already have an account?")}{" "}
-        <Link href="/login" className="font-semibold transition hover:text-emerald-300">{t("سجّل دخول", "Sign in")}</Link>
+        <Link href="/login" className="font-semibold text-[var(--foreground)] transition hover:text-[var(--accent-strong)]">{t("سجّل دخول", "Sign in")}</Link>
       </p>
-    </form>
+      </form>
+    </div>
   );
 }

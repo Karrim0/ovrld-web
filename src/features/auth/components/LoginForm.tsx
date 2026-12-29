@@ -12,6 +12,7 @@ import { loginSchema, type LoginInput } from "../schemas/login.schema";
 import { signInWithPassword } from "../services/auth.service";
 import { resolvePostAuthDestination } from "@/features/onboarding/services/onboarding.service";
 import { AuthSubmitMessage } from "./AuthSubmitMessage";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export interface LoginFormProps {
   onSubmit?: (data: LoginInput) => Promise<void> | void;
@@ -59,8 +60,23 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
     }
   }
 
+  const requestedNext = getSafeLoginDestination(searchParams.get("next"));
+
   return (
-    <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
+    <div className="flex flex-col gap-4">
+      <GoogleSignInButton
+        nextPath={requestedNext}
+        disabled={isSubmitting}
+        onError={setSubmitError}
+      />
+
+      <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)]" aria-hidden="true">
+        <span className="h-px flex-1 bg-[var(--border)]" />
+        <span>{t("أو بالإيميل", "or with email")}</span>
+        <span className="h-px flex-1 bg-[var(--border)]" />
+      </div>
+
+      <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
       <div>
         <label htmlFor="email" className="mb-1.5 block text-sm font-bold text-[var(--muted-strong)]">
           {t("الإيميل", "Email")}
@@ -115,5 +131,6 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         </Link>
       </div>
     </form>
+    </div>
   );
 }
