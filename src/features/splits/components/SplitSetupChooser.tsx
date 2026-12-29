@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   Dumbbell,
-  FileUp,
   LayoutTemplate,
   Loader2,
   PencilRuler,
@@ -26,7 +25,6 @@ import {
 import type { StarterPlanKey } from "../types";
 import { STARTER_PLANS } from "../constants/starter-plans";
 import { applySplitTemplate } from "../services/split.service";
-import { SplitImportWizard } from "./SplitImportWizard";
 
 interface SplitSetupChooserProps {
   onChanged: () => Promise<void>;
@@ -38,7 +36,6 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   const { language } = useLanguage();
   const ar = language === "ar";
   const [starterOpen, setStarterOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [bebaPreviewOpen, setBebaPreviewOpen] = useState(false);
   const [bebaPreviewTab, setBebaPreviewTab] = useState<"lower_a" | "upper" | "lower_b">("lower_a");
   const [busyKey, setBusyKey] = useState<StarterPlanKey | null>(null);
@@ -52,7 +49,6 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
   const activeBebaTab = bebaTabs.find((tab) => tab.key === bebaPreviewTab) ?? bebaTabs[0];
 
   const bebaPlan = STARTERS.find((plan) => plan.key === "beba_split_4") ?? STARTERS[0];
-  const gainPlan = STARTERS.find((plan) => plan.recommendedForGain) ?? STARTERS[0];
 
   async function apply(key: StarterPlanKey) {
     const selected = STARTERS.find((plan) => plan.key === key);
@@ -176,51 +172,12 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
           ) : null}
         </div>
 
-        <div className="gc-plan-recommended mt-3">
-          <div className="flex items-start gap-3">
-            <span className="gc-plan-recommended-mark"><Sparkles className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-sm font-black">{ar ? gainPlan.titleAr : gainPlan.titleEn}</strong>
-                <span className="gc-plan-recommended-badge">{ar ? "مناسب لزيادة الوزن" : "Lean gain"}</span>
-                {gainPlan.womenFocused ? <span className="gc-plan-women-badge">{ar ? "موجّه للبنات" : "Women-focused"}</span> : null}
-              </div>
-              <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? gainPlan.detailAr : gainPlan.detailEn}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="gc-plan-chip">{ar ? "4 أيام تمرين" : "4 training days"}</span>
-                <span className="gc-plan-chip">{ar ? "3 أيام راحة" : "3 rest days"}</span>
-                <span className="gc-plan-chip gc-plan-chip-blush">Glutes + Legs · Shape</span>
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={Boolean(busyKey)}
-            onClick={() => void apply("gain_glutes_4")}
-            className="gc-secondary-button mt-4 w-full"
-          >
-            {busyKey === "gain_glutes_4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Dumbbell className="h-4 w-4" />}
-            {busyKey === "gain_glutes_4"
-              ? ar ? "بنجهز الخطة…" : "Preparing plan…"
-              : ar ? "استخدم خطة Gain" : "Use Gain plan"}
-          </button>
-        </div>
-
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <button type="button" disabled={Boolean(busyKey)} onClick={() => setStarterOpen(true)} className="gc-plan-path-card">
             <span className="gc-plan-path-icon"><LayoutTemplate className="h-4.5 w-4.5" /></span>
             <span className="min-w-0 flex-1 text-start">
-              <strong>{ar ? "كل الخطط الجاهزة" : "Ready plans"}</strong>
+              <strong>{ar ? "الخطط الجاهزة" : "Ready plans"}</strong>
               <small>{ar ? "3–6 أيام" : "3–6 days"}</small>
-            </span>
-            <ArrowRight className="gc-plan-path-arrow h-4 w-4" />
-          </button>
-
-          <button type="button" disabled={Boolean(busyKey)} onClick={() => setImportOpen(true)} className="gc-plan-path-card">
-            <span className="gc-plan-path-icon"><FileUp className="h-4.5 w-4.5" /></span>
-            <span className="min-w-0 flex-1 text-start">
-              <strong>{ar ? "استورد جدولك" : "Import your plan"}</strong>
-              <small>{ar ? "ملف أو نص" : "File or text"}</small>
             </span>
             <ArrowRight className="gc-plan-path-arrow h-4 w-4" />
           </button>
@@ -228,8 +185,8 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
           <button type="button" disabled={Boolean(busyKey)} onClick={() => void apply("manual")} className="gc-plan-path-card">
             <span className="gc-plan-path-icon"><PencilRuler className="h-4.5 w-4.5" /></span>
             <span className="min-w-0 flex-1 text-start">
-              <strong>{ar ? "ابدأ من الصفر" : "Build from scratch"}</strong>
-              <small>{ar ? "أسبوع فاضي" : "Empty week"}</small>
+              <strong>{ar ? "صمّم جدولك براحتك" : "Customize your split"}</strong>
+              <small>{ar ? "أسبوع فاضي للتخصيص" : "Start from empty week"}</small>
             </span>
             {busyKey === "manual" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="gc-plan-path-arrow h-4 w-4" />}
           </button>
@@ -281,8 +238,6 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
           </section>
         </div>
       ) : null}
-
-      {importOpen ? <SplitImportWizard onClose={() => setImportOpen(false)} onImported={onChanged} /> : null}
     </div>
   );
 }

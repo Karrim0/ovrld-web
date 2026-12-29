@@ -75,9 +75,22 @@ export function PlanAuditPanel({ userId, revision }: { userId: UUID; revision?: 
         <div className="mt-4 grid grid-cols-4 gap-2">
           <div className="gc-stat"><strong>{data.trainingDays}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("أيام", "Days")}</span></div>
           <div className="gc-stat"><strong>{data.plannedSets}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("سِتات", "Sets")}</span></div>
-          <div className="gc-stat"><strong>{data.exerciseSlots}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("تمارين", "Exercises")}</span></div>
+          <div className="gc-stat"><strong>{data.avgMinutesPerSession > 0 ? `~${data.avgMinutesPerSession}${t("د", "m")}` : "—"}</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("متوسط الجلسة", "Avg session")}</span></div>
           <div className="gc-stat"><strong>{data.coveredMuscles}/10</strong><span className="mt-1 block text-[9px] font-bold text-neutral-600">{t("تغطية", "Coverage")}</span></div>
         </div>
+
+        {(data.upperSharePct > 0 || data.lowerSharePct > 0) ? (
+          <div className="mt-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="text-sky-300">{t(`علوي ${data.upperSharePct}%`, `Upper ${data.upperSharePct}%`)}</span>
+              <span className="text-emerald-300">{t(`سفلي ${data.lowerSharePct}%`, `Lower ${data.lowerSharePct}%`)}</span>
+            </div>
+            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white/[0.05]">
+              <div className="h-full bg-sky-400/75" style={{ width: `${data.upperSharePct}%` }} />
+              <div className="h-full bg-emerald-400/75" style={{ width: `${data.lowerSharePct}%` }} />
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {visibleMuscles.length > 0 ? (
@@ -91,7 +104,9 @@ export function PlanAuditPanel({ userId, revision }: { userId: UUID; revision?: 
               <div key={item.muscle} className="grid grid-cols-[78px_1fr_auto] items-center gap-2 text-xs">
                 <span className="truncate font-bold text-neutral-400">{muscleLabel(item.muscle, language)}</span>
                 <span className="h-2 overflow-hidden rounded-full bg-white/[0.05]"><span className="block h-full rounded-full bg-emerald-300/70" style={{ width: `${Math.max(7, (item.weightedSets / maxLoad) * 100)}%` }} /></span>
-                <span className="min-w-10 text-end text-[10px] text-neutral-600">{item.exposureDays}×</span>
+                <span className="min-w-[4.5rem] text-end text-[10px] font-bold tabular-nums text-neutral-500">
+                  {item.directSets} {t("سِت", "sets")} · {item.exposureDays}×
+                </span>
               </div>
             ))}
           </div>

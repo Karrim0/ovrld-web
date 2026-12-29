@@ -29,9 +29,15 @@ export interface PlanAuditResult {
   plannedSets: number;
   exerciseSlots: number;
   coveredMuscles: number;
+  upperSharePct: number;
+  lowerSharePct: number;
+  avgMinutesPerSession: number;
   muscles: PlanMuscleLoad[];
   insights: PlanAuditInsight[];
 }
+
+const UPPER_MUSCLES: MuscleGroup[] = ["chest", "back", "shoulders", "biceps", "triceps"];
+const LOWER_MUSCLES: MuscleGroup[] = ["quads", "hamstrings", "glutes", "calves"];
 
 const MUSCLES: MuscleGroup[] = [
   "chest", "back", "shoulders", "biceps", "triceps",
@@ -201,6 +207,15 @@ export async function fetchPlanAudit(
     else alignment = "good";
   }
 
+  const upperDirect = UPPER_MUSCLES.reduce((sum, m) => sum + (loads.get(m)?.directSets ?? 0), 0);
+  const lowerDirect = LOWER_MUSCLES.reduce((sum, m) => sum + (loads.get(m)?.directSets ?? 0), 0);
+  const upperLowerTotal = upperDirect + lowerDirect;
+  const upperSharePct = upperLowerTotal > 0 ? Math.round((upperDirect / upperLowerTotal) * 100) : 0;
+  const lowerSharePct = upperLowerTotal > 0 ? 100 - upperSharePct : 0;
+  const avgMinutesPerSession = trainingDays.length > 0
+    ? Math.round((plannedSets * 2.5 + exerciseSlots * 1) / trainingDays.length)
+    : 0;
+
   return {
     alignment,
     goalType: body?.goal?.goalType ?? null,
@@ -209,6 +224,9 @@ export async function fetchPlanAudit(
     plannedSets,
     exerciseSlots,
     coveredMuscles,
+    upperSharePct,
+    lowerSharePct,
+    avgMinutesPerSession,
     muscles,
     insights: insights.slice(0, 4),
   };

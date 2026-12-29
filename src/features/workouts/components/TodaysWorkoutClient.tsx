@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check, Dumbbell, ListChecks, Play, Repeat, RotateCcw } from "lucide-react";
+import { ArrowLeftRight, Check, Dumbbell, ListChecks, Moon, Play, Repeat, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { STORAGE_KEYS } from "@/config/storage";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
@@ -15,10 +15,16 @@ import {
   translateExerciseName,
   translateWorkoutLabel,
   weekdayLabel,
+  weekdayShortLabel,
 } from "@/lib/localization";
-import type { UUID, Weekday } from "@/types";
+import { getWeekdayFromDate, parseISODateOnly } from "@/lib/dates";
+import type { ISODateOnlyString, UUID, Weekday } from "@/types";
 import type { SplitDayWithDetails, WeeklyScheduleDayWithDetails } from "@/features/splits/types";
-import { fetchEffectiveWeekSchedule, fetchPersonalSplit } from "@/features/splits/services/split.service";
+import {
+  fetchEffectiveWeekSchedule,
+  fetchPersonalSplit,
+  swapWeeklyScheduleDays,
+} from "@/features/splits/services/split.service";
 import { useSplitScheduleMode } from "@/features/splits/hooks/use-split-schedule-mode";
 import { resolveRotatingSplit } from "@/features/splits/utils/rotation";
 import type { WorkoutSessionWithDetails } from "../types";
@@ -79,10 +85,12 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
   const [weekDays, setWeekDays] = useState<WeeklyScheduleDayWithDetails[]>([]);
   const [lastCompletedSplitDayId, setLastCompletedSplitDayId] = useState<UUID | null>(null);
   const [selectedRotationDayId, setSelectedRotationDayId] = useState<UUID | null>(null);
+  const [selectedWeekDate, setSelectedWeekDate] = useState<ISODateOnlyString | null>(null);
   const [activeSession, setActiveSession] = useState<WorkoutSessionWithDetails | null>(null);
   const [completedToday, setCompletedToday] = useState<CompletedWorkoutForDateSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
+  const [isSwapping, setIsSwapping] = useState(false);
   const [alternateDayId, setAlternateDayId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +136,16 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
   }, [load]);
 
   const weekday = currentDate ? DAY_BY_JS_INDEX[new Date(`${currentDate}T12:00:00`).getDay()] : null;
-  const todayWeekly = useMemo(() => (currentDate ? weekDays.find((day) => day.scheduleDate === currentDate) ?? null : null), [currentDate, weekDays]);
+  const orderedWeekDays = useMemo(() => [...weekDays].sort((a, b) => a.scheduleDate.localeCompare(b.scheduleDate)), [weekDays]);
+  const selectedWeekly = useMemo(() => {
+    if (!currentDate || orderedWeekDays.length === 0) return null;
+    const target = selectedWeekDate ?? currentDate;
+    return orderedWeekDays.find((day) => day.scheduleDate === target)
+      ?? orderedWeekDays.find((day) => day.scheduleDate === currentDate)
+      ?? orderedWeekDays[0];
+  }, [currentDate, orderedWeekDays, selectedWeekDate]);
+  const todayWeekly = useMemo(() => (currentDate ? orderedWeekDays.find((day) => day.scheduleDate === currentDate) ?? null : null), [currentDate, orderedWeekDays]);
+
   const rotation = useMemo(() => resolveRotatingSplit(baseDays, lastCompletedSplitDayId), [baseDays, lastCompletedSplitDayId]);
   const activeRotationItem = useMemo(() => {
     if (rotation.items.length === 0) return null;
@@ -163,6 +180,22 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
       setError(getLocalizedErrorMessage(caught, language, "معرفناش نبدأ التمرينة.", "Could not start workout."));
     } finally {
       setIsStarting(false);
+    }
+  }
+
+  async function swapWithToday(targetDate: ISODateOnlyString) {
+    if (!currentDate || targetDate === currentDate) return;
+    setIsSwapping(true);
+    setError(null);
+    try {
+      await swapWeeklyScheduleDays(currentDate, targetDate);
+      setSelectedWeekDate(currentDate);
+      window.dispatchEvent(new CustomEvent(STORAGE_KEYS.splitUpdatedEvent));
+      await load();
+    } catch (caught) {
+      setError(getLocalizedErrorMessage(caught, language, "معرفناش نبدّل اليومين.", "Could not swap days."));
+    } finally {
+      setIsSwapping(false);
     }
   }
 
@@ -398,8 +431,8 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
     );
   }
 
-  // WEEKLY MODE
-  if (!todayWeekly) {
+  // WEEKLY MODE (DEFAULT — matches weekly schedule + seamless postpone / swap)
+  if (!selectedWeekly) {
     return (
       <div className="space-y-4">
         <section className="gc-card p-5 sm:p-6">
@@ -412,102 +445,199 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
     );
   }
 
-  if (todayWeekly.workoutType === "rest") {
-    if (compact) {
-      return (
-        <section className="gc-home-train-card">
-          <div className="flex items-start gap-3">
-            <span className="gc-home-train-icon gc-home-train-icon-rest"><RotateCcw className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <span className="gc-home-action-label">{t("تدرّب", "Train")}</span>
-              <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{t("النهارده راحة", "Rest day")}</h2>
-              <p className="mt-1 text-sm font-semibold text-neutral-500">{t("لو عايز تتمرن، اختار تمرينة من جدولك.", "If you want to train, choose a workout from your plan.")}</p>
-            </div>
-          </div>
-          <Link href="/workout/today#alternate-workout" className="gc-secondary-button mt-4 w-full min-h-12">{t("اختار تمرينة من جدولك", "Choose workout from your plan")}</Link>
-        </section>
-      );
-    }
-    return (
-      <div className="space-y-4">
-        <section className="gc-card p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-300/10 text-sky-200"><RotateCcw className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1"><p className="gc-eyebrow">{translateWorkoutLabel(todayWeekly.displayName, language)}</p><h2 className="mt-1 text-xl font-bold">{t("راحة", "Rest")}</h2></div>
-          </div>
-          <a href="#alternate-workout" className="gc-secondary-button mt-4 w-full">{t("تمرّن حاجة تانية", "Train another workout")} <ArrowLeft className="h-4 w-4 ltr:rotate-180" /></a>
-        </section>
-        {renderAlternateStarter()}
-      </div>
-    );
-  }
-
-  const title = translateWorkoutLabel(todayWeekly.displayName, language) || t("تمرين النهارده", "Today's Workout");
-  const displayedExercises = compact ? todayWeekly.exercises.slice(0, 3) : todayWeekly.exercises;
-  const plannedMetrics = getPlannedWorkoutMetrics(todayWeekly.exercises);
+  const isViewingToday = selectedWeekly.scheduleDate === currentDate;
+  const selectedWeekday = getWeekdayFromDate(parseISODateOnly(selectedWeekly.scheduleDate));
+  const isRest = selectedWeekly.workoutType === "rest";
+  const title = isRest
+    ? t("راحة", "Rest")
+    : translateWorkoutLabel(selectedWeekly.displayName, language) || t("تمرين النهارده", "Today's Workout");
+  const displayedExercises = compact ? selectedWeekly.exercises.slice(0, 3) : selectedWeekly.exercises;
+  const plannedMetrics = getPlannedWorkoutMetrics(selectedWeekly.exercises);
+  const nextWorkoutDay = orderedWeekDays.find(
+    (day) => day.scheduleDate >= currentDate && day.workoutType !== "rest" && day.exercises.length > 0,
+  ) ?? orderedWeekDays.find((day) => day.workoutType !== "rest" && day.exercises.length > 0) ?? null;
 
   return (
     <div className="space-y-4">
       {error ? <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-300">{error}</p> : null}
       <section className={compact ? "gc-home-train-card" : "gc-card overflow-hidden p-0"}>
-        <div className="p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className={`gc-home-train-icon ${compact ? "h-10 w-10" : "h-12 w-12"}`}><Dumbbell className={compact ? "h-5 w-5" : "h-6 w-6"} /></span>
+        <div className="p-4 sm:p-5">
+          {/* Card Header */}
+          <div className="flex items-center gap-3">
+            <span className={`gc-home-train-icon shrink-0 ${isRest ? "gc-home-train-icon-rest" : ""} ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
+              {isRest ? <Moon className="h-5 w-5" /> : <Dumbbell className="h-5 w-5" />}
+            </span>
             <div className="min-w-0 flex-1">
-              <p className="gc-eyebrow">{compact ? t("تدرّب", "Train") : `${weekdayLabel(weekday, language)} · ${t("النهارده", "Today")}`}</p>
-              <h2 className="mt-1 truncate text-2xl font-black tracking-[-0.03em]">{title}</h2>
-              <p className="mt-1 text-xs font-semibold text-neutral-500">
-                {t(`${plannedMetrics.exerciseCount} تمارين · ${plannedMetrics.totalSets} سِتات`, `${plannedMetrics.exerciseCount} exercises · ${plannedMetrics.totalSets} sets`)}
+              <p className="gc-eyebrow">
+                {isViewingToday
+                  ? `${weekdayLabel(weekday, language)} · ${t("النهارده", "Today")}`
+                  : weekdayLabel(selectedWeekday, language)}
+              </p>
+              <h2 className="mt-0.5 truncate text-2xl font-black tracking-[-0.03em]">{title}</h2>
+              <p className="mt-0.5 text-xs font-semibold text-neutral-500">
+                {isRest
+                  ? t("يوم استشفاء وراحة", "Recovery & rest day")
+                  : t(`${plannedMetrics.exerciseCount} تمارين · ${plannedMetrics.totalSets} سِتات`, `${plannedMetrics.exerciseCount} exercises · ${plannedMetrics.totalSets} sets`)}
               </p>
             </div>
           </div>
-          {!compact && todayWeekly.dayNotes ? <p className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3 text-sm leading-6 text-neutral-400">{todayWeekly.dayNotes}</p> : null}
-          <div className="gc-home-train-actions mt-5">
-            <button type="button" disabled={isStarting || todayWeekly.exercises.length === 0 || !todayWeekly.sourceDay} onClick={() => void startFromDay(todayWeekly.sourceDay, "guided")} className={`${preferredMode === "quick" ? "gc-secondary-button" : "gc-primary-button"} min-h-12 min-w-0 flex-1 disabled:opacity-50`}><Play className="h-5 w-5" /> {isStarting ? t("بنبدأ…", "Starting…") : t("ابدأ التمرينة", "Start workout")}</button>
-            <button type="button" disabled={isStarting || todayWeekly.exercises.length === 0 || !todayWeekly.sourceDay} onClick={() => void startFromDay(todayWeekly.sourceDay, "quick")} className={`${preferredMode === "quick" ? "gc-primary-button" : "gc-secondary-button"} gc-home-quick-log-button min-h-12 disabled:opacity-50`}><ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span></button>
-          </div>
-        </div>
 
-        {compact ? (
-          <div className="border-t border-white/[0.06] px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
-            <div className="gc-today-exercise-strip">
-              {displayedExercises.map((item, index) => (
-                <span key={item.id} className="gc-today-exercise-pill">
-                  <span className="gc-today-exercise-index">{index + 1}</span>
-                  <span className="min-w-0 truncate">{translateExerciseName(item.exercise.name, language)}</span>
-                </span>
-              ))}
-              {todayWeekly.exercises.length > displayedExercises.length ? <span className="gc-today-exercise-more">+{todayWeekly.exercises.length - displayedExercises.length}</span> : null}
-            </div>
-          </div>
-        ) : (
-          <div className="border-t border-white/[0.06] p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-semibold">{t("التمارين", "Exercises")}</h3><span className="text-xs font-semibold text-neutral-500">{t(`${plannedMetrics.exerciseCount} تمارين`, `${plannedMetrics.exerciseCount} exercises`)}</span></div>
-            <ol className="space-y-2">
-              {displayedExercises.map((item, index) => {
-                const hint = getExerciseEffortHint(item.exercise.name, item.targetSets);
+          {/* Interactive 7-day Weekly Strip */}
+          {orderedWeekDays.length > 0 ? (
+            <div className="mt-4 grid grid-cols-7 gap-1" role="tablist" aria-label={t("أيام الأسبوع", "Weekly schedule")}>
+              {orderedWeekDays.map((day) => {
+                const wd = getWeekdayFromDate(parseISODateOnly(day.scheduleDate));
+                const isToday = day.scheduleDate === currentDate;
+                const isSelected = day.scheduleDate === selectedWeekly.scheduleDate;
+                const restDay = day.workoutType === "rest";
+                const shortLabel = restDay
+                  ? t("راحة", "Rest")
+                  : translateWorkoutLabel(day.displayName, language) || t("تمرين", "Train");
                 return (
-                <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
-                  <span className="relative shrink-0">
-                    <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
-                    <span className="gc-exercise-order-badge">{index + 1}</span>
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
-                    <p className="mt-0.5 text-xs text-neutral-500">
-                      {t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)} ·{" "}
-                      <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
-                        {t(hint.badgeAr, hint.badgeEn)}
-                      </span>
-                    </p>
-                  </div>
-                  <ExerciseVideoButton name={item.exercise.name} compact />
-                </li>
+                  <button
+                    key={day.scheduleDate}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setSelectedWeekDate(day.scheduleDate)}
+                    className={`flex min-w-0 flex-col items-center rounded-xl border px-0.5 py-2 text-center transition ${
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--foreground)]"
+                        : isToday
+                          ? "border-emerald-400/30 bg-[var(--surface-overlay)] text-[var(--foreground)]"
+                          : "border-[var(--border)] bg-[var(--surface-overlay)] text-neutral-500 hover:text-[var(--foreground)]"
+                    }`}
+                  >
+                    <span className="truncate text-[10px] font-black">{weekdayShortLabel(wd, language)}</span>
+                    <span
+                      className={`my-1 h-1.5 w-1.5 rounded-full ${
+                        restDay ? "bg-neutral-500/40" : isSelected ? "bg-[var(--accent)]" : "bg-emerald-400/80"
+                      }`}
+                    />
+                    <span className="w-full truncate px-0.5 text-[9px] font-bold opacity-85">{shortLabel}</span>
+                  </button>
                 );
               })}
-            </ol>
-          </div>
-        )}
+            </div>
+          ) : null}
+
+          {/* Swap / Postpone Strip when browsing another day */}
+          {!isViewingToday && todayWeekly ? (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] px-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-neutral-400">
+                {todayWeekly.workoutType === "rest" && !isRest
+                  ? t(`بدّل راحة النهارده بتمرين ${weekdayShortLabel(selectedWeekday, language)}؟`, `Swap today's rest with ${weekdayShortLabel(selectedWeekday, language)}?`)
+                  : todayWeekly.workoutType !== "rest" && isRest
+                    ? t(`أجّل تمرين النهارده لـ${weekdayShortLabel(selectedWeekday, language)}؟`, `Move today's workout to ${weekdayShortLabel(selectedWeekday, language)}?`)
+                    : t(`بدّل النهارده مع ${weekdayShortLabel(selectedWeekday, language)}`, `Swap today with ${weekdayShortLabel(selectedWeekday, language)}`)}
+              </span>
+              <button
+                type="button"
+                disabled={isSwapping}
+                onClick={() => void swapWithToday(selectedWeekly.scheduleDate)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] font-black text-[var(--accent-strong)] transition hover:opacity-90 disabled:opacity-50"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                {isSwapping ? t("بنبدّل…", "Swapping…") : t("بدّل اليومين", "Swap")}
+              </button>
+            </div>
+          ) : null}
+
+          {!compact && selectedWeekly.dayNotes ? (
+            <p className="mt-3 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3 text-sm leading-6 text-neutral-400">{selectedWeekly.dayNotes}</p>
+          ) : null}
+
+          {/* Primary Actions */}
+          {isRest ? (
+            <div className="mt-4 flex items-center gap-2">
+              {nextWorkoutDay ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedWeekDate(nextWorkoutDay.scheduleDate)}
+                  className="gc-secondary-button min-h-11 min-w-0 flex-1 text-xs"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  {t(
+                    `التمرينة الجاية: ${weekdayShortLabel(getWeekdayFromDate(parseISODateOnly(nextWorkoutDay.scheduleDate)), language)} · ${translateWorkoutLabel(nextWorkoutDay.displayName, language)}`,
+                    `Next workout: ${weekdayShortLabel(getWeekdayFromDate(parseISODateOnly(nextWorkoutDay.scheduleDate)), language)} · ${translateWorkoutLabel(nextWorkoutDay.displayName, language)}`,
+                  )}
+                </button>
+              ) : (
+                <Link href="/split/personal" className="gc-secondary-button min-h-11 w-full text-xs">
+                  {t("ظبّط جدولك", "Manage split")}
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+              <button
+                type="button"
+                disabled={isStarting || selectedWeekly.exercises.length === 0 || !selectedWeekly.sourceDay}
+                onClick={() => void startFromDay(selectedWeekly.sourceDay, "guided")}
+                className={`${preferredMode === "quick" ? "gc-secondary-button" : "gc-primary-button"} min-h-12 min-w-0 disabled:opacity-50`}
+              >
+                <Play className="h-4 w-4" /> {isStarting ? t("بنبدأ…", "Starting…") : t("ابدأ التمرينة", "Start workout")}
+              </button>
+              <button
+                type="button"
+                disabled={isStarting || selectedWeekly.exercises.length === 0 || !selectedWeekly.sourceDay}
+                onClick={() => void startFromDay(selectedWeekly.sourceDay, "quick")}
+                className={`${preferredMode === "quick" ? "gc-primary-button" : "gc-secondary-button"} min-h-12 px-3.5 text-xs disabled:opacity-50`}
+              >
+                <ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Exercise preview strip or full list */}
+        {!isRest && selectedWeekly.exercises.length > 0 ? (
+          compact ? (
+            <div className="border-t border-white/[0.06] px-4 pb-4 pt-3">
+              <div className="gc-today-exercise-strip">
+                {displayedExercises.map((item, index) => (
+                  <span key={item.id} className="gc-today-exercise-pill">
+                    <span className="gc-today-exercise-index">{index + 1}</span>
+                    <span className="min-w-0 truncate">{translateExerciseName(item.exercise.name, language)}</span>
+                  </span>
+                ))}
+                {selectedWeekly.exercises.length > displayedExercises.length ? (
+                  <span className="gc-today-exercise-more">+{selectedWeekly.exercises.length - displayedExercises.length}</span>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div className="border-t border-white/[0.06] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="font-semibold">{t("التمارين", "Exercises")}</h3>
+                <span className="text-xs font-semibold text-neutral-500">{t(`${plannedMetrics.exerciseCount} تمارين`, `${plannedMetrics.exerciseCount} exercises`)}</span>
+              </div>
+              <ol className="space-y-2">
+                {displayedExercises.map((item, index) => {
+                  const hint = getExerciseEffortHint(item.exercise.name, item.targetSets);
+                  return (
+                  <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
+                    <span className="relative shrink-0">
+                      <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
+                      <span className="gc-exercise-order-badge">{index + 1}</span>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
+                      <p className="mt-0.5 text-xs text-neutral-500">
+                        {t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)} ·{" "}
+                        <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+                          {t(hint.badgeAr, hint.badgeEn)}
+                        </span>
+                      </p>
+                    </div>
+                    <ExerciseVideoButton name={item.exercise.name} compact />
+                  </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )
+        ) : null}
       </section>
       {!compact ? renderAlternateStarter() : null}
     </div>

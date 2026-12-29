@@ -37,7 +37,7 @@ import {
   saveLocalNutritionTargets,
   updateGainNutritionEntry,
 } from "../services/nutrition.service";
-import { fetchGainModeSnapshot } from "../services/gain-mode.service";
+import { estimateMacroTargets, fetchGainModeSnapshot } from "../services/gain-mode.service";
 import type { GainModeSnapshot, GainNutritionDaySummary, GainNutritionEntry } from "../types";
 import { GainAiFoodLogger } from "./GainAiFoodLogger";
 
@@ -158,6 +158,7 @@ export function GainNutritionPanel({
 
   const calorieLeft = useMemo(() => selectedDay.calorieTargetKcal === null ? null : Math.max(0, selectedDay.calorieTargetKcal - selectedDay.caloriesKcal), [selectedDay]);
   const proteinLeft = useMemo(() => selectedDay.proteinTargetGrams === null ? null : Math.max(0, Math.round(selectedDay.proteinTargetGrams - selectedDay.proteinGrams)), [selectedDay]);
+  const macroTargets = useMemo(() => estimateMacroTargets(selectedDay.calorieTargetKcal, selectedDay.proteinTargetGrams), [selectedDay.calorieTargetKcal, selectedDay.proteinTargetGrams]);
   const closeToPlan = (selectedDay.calorieProgress ?? 0) >= 0.95 && (selectedDay.proteinProgress ?? 0) >= 0.9;
   const isTodaySelected = selectedDate === actualToday;
 
@@ -407,6 +408,19 @@ export function GainNutritionPanel({
         <span className="font-bold text-neutral-500">{t("المتبقي", "Remaining")}</span>
         <strong className="tabular-nums">{calorieLeft === null ? "—" : `${calorieLeft} kcal`} · {proteinLeft === null ? "—" : `${proteinLeft}g ${t("بروتين", "protein")}`}</strong>
       </div>
+
+      {macroTargets ? (
+        <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] px-3 py-2">
+            <span className="font-bold text-neutral-500">{t("كارب مقترح", "Target carbs")}</span>
+            <strong className="tabular-nums text-sky-400">~{macroTargets.carbsGrams}g</strong>
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] px-3 py-2">
+            <span className="font-bold text-neutral-500">{t("دهون صحية", "Healthy fats")}</span>
+            <strong className="tabular-nums text-amber-400">~{macroTargets.fatGrams}g</strong>
+          </div>
+        </div>
+      ) : null}
 
       {/* Repeat yesterday 1-tap action */}
       <button
