@@ -58,6 +58,7 @@ export interface WeeklyScheduleDayInput {
 export type StarterPlanKey =
   | "manual"
   | "beba_split_4"
+  | "arnold_ul_5"
   | "gain_glutes_4"
   | "full_body_3"
   | "upper_lower_4"

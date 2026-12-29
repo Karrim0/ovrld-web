@@ -23,6 +23,15 @@ export const STARTER_PLANS: ReadyPlanDefinition[] = [
     featured: true,
   },
   {
+    key: "arnold_ul_5",
+    titleAr: "أرنولد + أبر / لوور",
+    titleEn: "Arnold + Upper / Lower",
+    detailAr: "سبت بنج وظهر · أحد رجل وكور · اتنين كتف ودراع · راحة · أربع أبر · خميس لوور · راحة",
+    detailEn: "Sat Chest & Back · Sun Legs & Core · Mon Shoulders & Arms · Rest · Wed Upper · Thu Lower · Rest",
+    days: 5,
+    featured: true,
+  },
+  {
     key: "full_body_3",
     titleAr: "فل بادي",
     titleEn: "Full Body",
