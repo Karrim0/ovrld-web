@@ -130,12 +130,31 @@ export async function fetchGainModeProfile(userId: UUID): Promise<GainModeProfil
 }
 
 /**
- * Protein reference target for resistance training. The 1.6 g/kg point is a practical
- * reference from a large meta-analysis, not a medical prescription.
+ * Protein reference target for strength & muscle building (~1.9–2.0 g/kg), rounded
+ * to the nearest 5 g for practical daily logging.
  */
 export function estimateProteinTarget(weightKg: number | null): number | null {
   if (!weightKg || weightKg <= 0) return null;
-  return Math.round(weightKg * 1.6);
+  return Math.round((weightKg * 1.95) / 5) * 5;
+}
+
+/**
+ * Balanced carb & healthy-fat guidance from daily calorie and protein targets:
+ * ~25% calories from fats (min 45 g) and the remainder from carbohydrates (min 50 g).
+ */
+export function estimateMacroTargets(
+  calorieTargetKcal: number | null,
+  proteinTargetGrams: number | null,
+): { carbsGrams: number; fatGrams: number } | null {
+  if (!calorieTargetKcal || calorieTargetKcal <= 0 || !proteinTargetGrams || proteinTargetGrams <= 0) {
+    return null;
+  }
+  const fatGrams = Math.max(45, Math.round(((calorieTargetKcal * 0.25) / 9) / 5) * 5);
+  const carbsGrams = Math.max(
+    50,
+    Math.round(((calorieTargetKcal - proteinTargetGrams * 4 - fatGrams * 9) / 4) / 5) * 5,
+  );
+  return { carbsGrams, fatGrams };
 }
 
 /**

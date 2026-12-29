@@ -23,16 +23,6 @@ export const STARTER_PLANS: ReadyPlanDefinition[] = [
     featured: true,
   },
   {
-    key: "gain_glutes_4",
-    titleAr: "Gain · Glutes + Legs",
-    titleEn: "Gain · Glutes + Legs",
-    detailAr: "السبت Lower A · الأحد Upper · الاثنين Lower B · الأربعاء Lower C",
-    detailEn: "Sat Lower A · Sun Upper · Mon Lower B · Wed Lower C",
-    days: 4,
-    recommendedForGain: true,
-    womenFocused: true,
-  },
-  {
     key: "full_body_3",
     titleAr: "فل بادي",
     titleEn: "Full Body",
