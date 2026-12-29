@@ -1,5 +1,5 @@
 const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
-  // Beba Split — Upper (15 active + legacy replaced machines)
+  // Beba Split — Upper (10 active + legacy replaced exercises)
   "incline dumbbell chest press": "incline-dumbbell-chest-press",
   "incline dumbbell press": "incline-dumbbell-chest-press",
   "incline dumbell chest press": "incline-dumbbell-chest-press",
@@ -14,6 +14,9 @@ const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
   "wide-grip lat pulldown": "wide-grip-lat-pulldown",
   "wide-grip lat pulldown machine": "wide-grip-lat-pulldown",
   "lat pulldown": "wide-grip-lat-pulldown",
+  "close-grip lat pulldown": "close-grip-lat-pulldown",
+  "close grip lat pulldown": "close-grip-lat-pulldown",
+  "neutral-grip lat pulldown": "close-grip-lat-pulldown",
   "close grip seated row": "close-grip-seated-row",
   "seated cable row": "close-grip-seated-row",
   "seated row": "close-grip-seated-row",
@@ -51,9 +54,8 @@ const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
   "dumbbell shrug": "dumbbell-shrug",
   "dumbbel shrug": "dumbbell-shrug",
   "shrug": "dumbbell-shrug",
-  "plate russian twist": "plate-russian-twist",
-  "russian twist": "plate-russian-twist",
-  "weighted russian twist": "plate-russian-twist",
+  "dead bug": "dead-bug",
+  "deadbug": "dead-bug",
 
   // Beba Split — Lower A & B (13 unique)
   "leg press machine": "leg-press-machine",
@@ -82,6 +84,14 @@ const EXERCISE_IMAGE_SLUGS: Readonly<Record<string, string>> = {
   "hack squat": "hack-squat-machine",
   "seated leg curl": "seated-leg-curl",
   "hip thrust": "hip-thrust",
+  "romanian deadlift": "romanian-deadlift",
+  "rdl": "romanian-deadlift",
+  "dumbbell romanian deadlift": "romanian-deadlift",
+  "bulgarian split squat": "bulgarian-split-squat",
+  "split squat": "bulgarian-split-squat",
+  "cable glute kickback": "cable-glute-kickback",
+  "glute kickback": "cable-glute-kickback",
+  "kickback": "cable-glute-kickback",
 };
 
 function normalizeExerciseKey(name: string): string {
@@ -98,6 +108,7 @@ export const BEBA_SPLIT_IMAGE_SLUGS = [
   "flat-machine-chest-fly",
   "decline-machine-chest-press",
   "wide-grip-lat-pulldown",
+  "close-grip-lat-pulldown",
   "close-grip-seated-row",
   "t-bar-row-machine",
   "dumbbell-front-raises",
@@ -110,7 +121,7 @@ export const BEBA_SPLIT_IMAGE_SLUGS = [
   "triceps-pushdown",
   "dumbbell-skull-crusher",
   "dumbbell-shrug",
-  "plate-russian-twist",
+  "dead-bug",
   "leg-press-machine",
   "lying-leg-curl",
   "leg-extension",
@@ -124,4 +135,7 @@ export const BEBA_SPLIT_IMAGE_SLUGS = [
   "hack-squat-machine",
   "seated-leg-curl",
   "hip-thrust",
+  "romanian-deadlift",
+  "bulgarian-split-squat",
+  "cable-glute-kickback",
 ] as const;
