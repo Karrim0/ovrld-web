@@ -4,6 +4,7 @@ import type { Exercise, ISODateOnlyString, SplitExercise, UUID } from "@/types";
 import { cachePersonalSplit, getCachedPersonalSplit } from "@/lib/offline";
 import { addDaysToDate, getTrainingWeekStart, parseISODateOnly, toISODateOnly } from "@/lib/dates";
 import { mapExercise } from "@/features/exercises/services/exercise.service";
+import { cancelEmptyActiveSession } from "@/features/workouts/services/workout-session.service";
 import { STORAGE_KEYS } from "@/config/storage";
 import type { AppLanguage } from "@/lib/localization/runtime";
 import { ARNOLD_UL_SPLIT_KEY, ARNOLD_UL_SPLIT_PLAN } from "../constants/arnold-ul-split";
@@ -231,6 +232,8 @@ export async function applySplitTemplate(templateKey: StarterPlanKey): Promise<v
     : await supabase.rpc("apply_split_template", { target_template_key: templateKey });
   if (error) throw new Error(error.message);
 
+  await cancelEmptyActiveSession().catch(() => false);
+
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(STORAGE_KEYS.splitUpdatedEvent));
   }
@@ -242,6 +245,7 @@ export async function applyImportedSplit(plan: ImportedPlan): Promise<void> {
     target_plan: plan as unknown as Json,
   });
   if (error) throw new Error(error.message);
+  await cancelEmptyActiveSession().catch(() => false);
 }
 
 export async function clearSplitDay(splitDayId: UUID): Promise<void> {

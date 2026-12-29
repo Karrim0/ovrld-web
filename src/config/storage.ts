@@ -33,7 +33,6 @@ export const STORAGE_KEYS = {
   splitScheduleMode: `${CURRENT_STORAGE_PREFIX}split-schedule-mode`,
   splitModeChangedEvent: `${CURRENT_STORAGE_PREFIX}split-mode-changed`,
   splitUpdatedEvent: `${CURRENT_STORAGE_PREFIX}split-updated`,
-  bebaSplitPromptSeenPrefix: `${CURRENT_STORAGE_PREFIX}beba-split-prompt-seen`,
   nutritionTargetsPrefix: `${CURRENT_STORAGE_PREFIX}nutrition-targets`,
   nutritionUpdatedEvent: `${CURRENT_STORAGE_PREFIX}nutrition-updated`,
   bodyUpdatedEvent: `${CURRENT_STORAGE_PREFIX}body-updated`,

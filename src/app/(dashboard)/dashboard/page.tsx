@@ -3,7 +3,6 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { requireCurrentUser } from "@/features/auth/services/auth.server";
 import { createClient } from "@/lib/supabase/server";
 import { GainModeHomeCard } from "@/features/gain-mode/components/GainModeHomeCard";
-import { BebaSplitPromptModal } from "@/features/splits/components/BebaSplitPromptModal";
 import { TodaysWorkoutClient } from "@/features/workouts/components/TodaysWorkoutClient";
 import { getServerI18n } from "@/lib/localization/server";
 
@@ -25,7 +24,6 @@ export default async function DashboardPage() {
         <TodaysWorkoutClient userId={user.id} compact />
         <GainModeHomeCard userId={user.id} />
       </PageContainer>
-      <BebaSplitPromptModal userId={user.id} />
     </>
   );
 }

@@ -365,6 +365,82 @@
   .gc-ready-plan-row-recommended {
     border-color: color-mix(in srgb, #c68fa5 20%, color-mix(in srgb, var(--accent) 22%, var(--border)));
   }
+
+  .gc-ready-plan-row-girls {
+    border: 1px solid color-mix(in srgb, #e879a8 38%, var(--border));
+    border-radius: 1.05rem;
+    background:
+      radial-gradient(circle at 100% 0%, color-mix(in srgb, #f472b6 14%, transparent), transparent 10rem),
+      linear-gradient(145deg, color-mix(in srgb, #fdf2f8 82%, var(--surface-elevated)), var(--surface-elevated));
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+
+  .dark .gc-ready-plan-row-girls {
+    border-color: color-mix(in srgb, #f472b6 34%, var(--border));
+    background:
+      radial-gradient(circle at 100% 0%, color-mix(in srgb, #f472b6 18%, transparent), transparent 10rem),
+      color-mix(in srgb, #500724 22%, var(--surface-elevated));
+  }
+
+  .gc-girls-days-badge {
+    border: 1px solid color-mix(in srgb, #e879a8 30%, transparent);
+    background: color-mix(in srgb, #f472b6 14%, transparent);
+    color: #9d174d;
+  }
+
+  .dark .gc-girls-days-badge {
+    border-color: color-mix(in srgb, #f472b6 32%, transparent);
+    background: color-mix(in srgb, #f472b6 18%, transparent);
+    color: #f9a8d4;
+  }
+
+  .gc-girls-days-badge small {
+    color: color-mix(in srgb, #9d174d 72%, var(--muted));
+  }
+
+  .dark .gc-girls-days-badge small {
+    color: color-mix(in srgb, #fbcfe8 78%, var(--muted));
+  }
+
+  .gc-girls-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, #ec4899 36%, transparent);
+    background: color-mix(in srgb, #f472b6 15%, transparent);
+    padding: 0.125rem 0.5rem;
+    font-size: 0.625rem;
+    font-weight: 900;
+    color: #be185d;
+    white-space: nowrap;
+  }
+
+  .dark .gc-girls-pill {
+    border-color: color-mix(in srgb, #f472b6 40%, transparent);
+    background: color-mix(in srgb, #f472b6 20%, transparent);
+    color: #fbcfe8;
+  }
+
+  .gc-girls-preview-box {
+    border-top: 1px solid color-mix(in srgb, #e879a8 26%, var(--border));
+    background: color-mix(in srgb, #fdf2f8 46%, transparent);
+  }
+
+  .dark .gc-girls-preview-box {
+    border-top-color: color-mix(in srgb, #f472b6 24%, var(--border));
+    background: color-mix(in srgb, #500724 14%, transparent);
+  }
+
+  .gc-girls-tab-active {
+    background: #db2777;
+    color: #ffffff;
+  }
+
+  .dark .gc-girls-tab-active {
+    background: #f472b6;
+    color: #2d0618;
+  }
 }
 @layer components {
 .gc-rotation-badge-icon {

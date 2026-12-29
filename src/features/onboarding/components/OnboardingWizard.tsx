@@ -74,10 +74,21 @@ export function OnboardingWizard({
   const stepIndex = STEP_ORDER.indexOf(step);
   const matchingPlans = useMemo(() => {
     if (!weeklyDays) return [];
-    const plans = STARTER_PLANS.filter((plan) => plan.days === weeklyDays);
-    if (!goal || !isGainPlanCompatibleGoal(goal)) return plans;
-    return [...plans].sort((a, b) => Number(Boolean(b.recommendedForGain)) - Number(Boolean(a.recommendedForGain)));
-  }, [goal, weeklyDays]);
+    let plans = STARTER_PLANS.filter((plan) => plan.days === weeklyDays);
+    if (sex === "male") {
+      plans = plans.filter((plan) => !plan.womenFocused);
+    }
+    return [...plans].sort((a, b) => {
+      if (sex === "female") {
+        const girlsDiff = Number(Boolean(b.womenFocused)) - Number(Boolean(a.womenFocused));
+        if (girlsDiff !== 0) return girlsDiff;
+      }
+      if (goal && isGainPlanCompatibleGoal(goal)) {
+        return Number(Boolean(b.recommendedForGain)) - Number(Boolean(a.recommendedForGain));
+      }
+      return 0;
+    });
+  }, [goal, sex, weeklyDays]);
   const selectedPlan = STARTER_PLANS.find((plan) => plan.key === readyPlanKey) ?? null;
   const selectedGoal = GOALS.find((item) => item.value === goal) ?? null;
   const selectedLevel = LEVELS.find((item) => item.value === trainingLevel) ?? null;
@@ -316,22 +327,33 @@ export function OnboardingWizard({
               {matchingPlans.map((plan) => {
                 const active = readyPlanKey === plan.key;
                 const featured = Boolean(plan.featured);
+                const isGirlsPlan = Boolean(plan.womenFocused);
                 const recommended = Boolean(plan.recommendedForGain && goal && isGainPlanCompatibleGoal(goal));
                 return (
-                  <button key={plan.key} type="button" onClick={() => { setReadyPlanKey(plan.key); setError(null); }} className={`gc-ready-plan-row ${featured || recommended ? "gc-ready-plan-row-recommended" : ""} ${active ? "ring-1 ring-[var(--accent)]" : ""}`}>
-                    <span className="gc-ready-plan-days"><strong>{plan.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
+                  <button
+                    key={plan.key}
+                    type="button"
+                    onClick={() => { setReadyPlanKey(plan.key); setError(null); }}
+                    className={`gc-ready-plan-row ${isGirlsPlan ? "gc-ready-plan-row-girls" : featured || recommended ? "gc-ready-plan-row-recommended" : ""} ${active ? isGirlsPlan ? "ring-1 ring-pink-400" : "ring-1 ring-[var(--accent)]" : ""}`}
+                  >
+                    <span className={`gc-ready-plan-days ${isGirlsPlan ? "gc-girls-days-badge" : ""}`}><strong>{plan.days}</strong><small>{ar ? "أيام" : "days"}</small></span>
                     <span className="min-w-0 flex-1 text-start">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <strong className="text-sm">{ar ? plan.titleAr : plan.titleEn}</strong>
-                        {featured ? <span className="gc-beba-pill">{ar ? "مقترح" : "Featured"}</span> : null}
+                        {featured ? <span className="gc-beba-pill">{ar ? "جدول مميز" : "Featured"}</span> : null}
                         {recommended ? <span className="gc-plan-recommended-badge">{ar ? "مقترح لـ Gain" : "Gain pick"}</span> : null}
-                        {plan.womenFocused ? <span className="gc-plan-women-badge">{ar ? "موجّه للبنات" : "Women-focused"}</span> : null}
+                        {isGirlsPlan ? (
+                          <span className="gc-girls-pill">
+                            <Sparkles className="h-3 w-3" />
+                            {ar ? "مميز للبنات" : "For Girls"}
+                          </span>
+                        ) : null}
                       </span>
                       <small className="mt-1 block text-xs leading-5 text-neutral-500">
                         {plan.key === "gain_glutes_4" ? (ar ? "Women-focused physique plan · Glutes + Legs" : "Women-focused physique plan · Glutes + Legs") : (ar ? plan.detailAr : plan.detailEn)}
                       </small>
                     </span>
-                    {active ? <Check className="h-4 w-4 shrink-0 text-emerald-300" /> : null}
+                    {active ? <Check className={`h-4 w-4 shrink-0 ${isGirlsPlan ? "text-pink-500 dark:text-pink-300" : "text-emerald-300"}`} /> : null}
                   </button>
                 );
               })}
