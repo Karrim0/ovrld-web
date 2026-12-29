@@ -7,7 +7,7 @@ export default async function GainModePage() {
   const user = await requireCurrentUser();
   return (
     <>
-      <DashboardHeader title="Gain Mode" titleEn="Gain Mode" showBackButton />
+      <DashboardHeader title="مسار الأكل والجسم" titleEn="Body & nutrition track" showBackButton />
       <PageContainer><GainModeHubClient userId={user.id} /></PageContainer>
     </>
   );

@@ -20,7 +20,7 @@ interface ProfileSettingsClientProps { userId: UUID }
 
 const GOAL_OPTIONS: Array<{ value: BodyGoalType; ar: string; en: string }> = [
   { value: "muscle_gain", ar: "زيادة عضل", en: "Gain muscle" },
-  { value: "gain_weight", ar: "Gain Mode · زيادة وزن", en: "Gain Mode · Gain weight" },
+  { value: "gain_weight", ar: "زيادة وزن متناسقة", en: "Lean weight gain" },
   { value: "lose_weight", ar: "خسارة وزن", en: "Lose weight" },
   { value: "recomposition", ar: "إعادة تشكيل الجسم", en: "Body recomposition" },
   { value: "maintain_weight", ar: "الحفاظ على الوزن", en: "Maintain weight" },

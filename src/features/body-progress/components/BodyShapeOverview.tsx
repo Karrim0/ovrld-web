@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Ruler, Scale, Sparkles, TrendingUp } from "lucide-react";
+import { Award, Ruler, Scale, Sparkles, TrendingUp } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import type { ProfileSex } from "@/types";
 import type { BodyMeasurement, BodyProgressSnapshot } from "../types";
@@ -64,20 +64,177 @@ function MeasurementTrend({ points }: { points: Array<{ date: string; value: num
 export function BodyShapeOverview({ snapshot, sex = null }: { snapshot: BodyProgressSnapshot; sex?: ProfileSex | null }) {
   const { ar, t } = useLanguage();
   const [selected, setSelected] = useState<MetricKey>("hipsCm");
-  const circumference = useMemo(() => snapshot.measurements.filter((measurement) => METRICS.some((metric) => measurement[metric.key] != null)), [snapshot.measurements]);
-  const latestByMetric = useMemo(() => Object.fromEntries(METRICS.map((metric) => [metric.key, circumference.find((measurement) => metricValue(measurement, metric.key) != null)?.[metric.key] ?? null])) as Record<MetricKey, number | null>, [circumference]);
-  const baselineByMetric = useMemo(() => Object.fromEntries(METRICS.map((metric) => [metric.key, [...circumference].reverse().find((measurement) => metricValue(measurement, metric.key) != null)?.[metric.key] ?? null])) as Record<MetricKey, number | null>, [circumference]);
+  const circumference = useMemo(
+    () => snapshot.measurements.filter((measurement) => METRICS.some((metric) => measurement[metric.key] != null)),
+    [snapshot.measurements],
+  );
+  const latestByMetric = useMemo(
+    () => Object.fromEntries(METRICS.map((metric) => [metric.key, circumference.find((measurement) => metricValue(measurement, metric.key) != null)?.[metric.key] ?? null])) as Record<MetricKey, number | null>,
+    [circumference],
+  );
+  const baselineByMetric = useMemo(
+    () => Object.fromEntries(METRICS.map((metric) => [metric.key, [...circumference].reverse().find((measurement) => metricValue(measurement, metric.key) != null)?.[metric.key] ?? null])) as Record<MetricKey, number | null>,
+    [circumference],
+  );
+  const previousWaist = useMemo(() => {
+    const withWaist = circumference.filter((m) => m.waistCm != null);
+    return withWaist.length >= 2 ? withWaist[1].waistCm : null;
+  }, [circumference]);
+  const previousHips = useMemo(() => {
+    const withHips = circumference.filter((m) => m.hipsCm != null);
+    return withHips.length >= 2 ? withHips[1].hipsCm : null;
+  }, [circumference]);
+
   const metric = METRICS.find((item) => item.key === selected)!;
   const trend = useMemo(() => [...circumference].reverse().flatMap((measurement) => {
     const value = metricValue(measurement, selected);
     return value == null ? [] : [{ date: measurement.measuredAt, value }];
   }).slice(-12), [circumference, selected]);
+
   const current = latestByMetric[selected];
   const baseline = baselineByMetric[selected];
   const whr = latestByMetric.waistCm && latestByMetric.hipsCm ? latestByMetric.waistCm / latestByMetric.hipsCm : null;
+  const startWhr = baselineByMetric.waistCm && baselineByMetric.hipsCm ? baselineByMetric.waistCm / baselineByMetric.hipsCm : null;
+
+  const weightStart = snapshot.start?.weightKg ?? null;
+  const weightCurrent = snapshot.latest?.weightKg ?? null;
+  const weightTarget = snapshot.goal?.targetWeightKg ?? null;
+  const weightDelta = weightStart != null && weightCurrent != null ? Math.round((weightCurrent - weightStart) * 10) / 10 : null;
+  const targetProgress = useMemo(() => {
+    if (weightStart == null || weightCurrent == null || weightTarget == null || weightTarget === weightStart) return null;
+    const raw = ((weightCurrent - weightStart) / (weightTarget - weightStart)) * 100;
+    return Math.max(0, Math.min(100, Math.round(raw)));
+  }, [weightCurrent, weightStart, weightTarget]);
+
+  const encouragement = useMemo(() => {
+    const waistLatest = latestByMetric.waistCm;
+    const hipsLatest = latestByMetric.hipsCm;
+    if (waistLatest != null && previousWaist != null && waistLatest < previousWaist) {
+      return t(
+        "إعادة تشكيل ممتازة: الوسط شدّ مع تحسّن التناسق عن القراءة اللي فاتت!",
+        "Strong recomposition: waist tightened and proportions improved since your last log!",
+      );
+    }
+    if (hipsLatest != null && previousHips != null && hipsLatest > previousHips) {
+      return t(
+        "تطور واضح في الهيبس والتناسق — كمّل على نفس الالتزام.",
+        "Clear progress in hip curve and balance — keep the momentum going.",
+      );
+    }
+    if (weightDelta != null && weightDelta > 0 && (snapshot.goal?.goalType === "gain_weight" || snapshot.goal?.goalType === "muscle_gain")) {
+      return t(
+        `زِدْت +${weightDelta} كجم من البداية — الاستمرارية في الأكل والتمرين بتبني نتيجة حقيقية.`,
+        `Up +${weightDelta} kg from your start — steady food and training are paying off.`,
+      );
+    }
+    return t(
+      "سجّل وزنك وقياساتك بانتظام عشان نعرضلك تطور التناسق الحقيقي.",
+      "Log weight and measurements steadily to unlock your symmetry trend.",
+    );
+  }, [latestByMetric.hipsCm, latestByMetric.waistCm, previousHips, previousWaist, snapshot.goal?.goalType, t, weightDelta]);
+
+  const milestones = useMemo(() => {
+    const list: Array<{ label: string; delta: string; positive: boolean }> = [];
+    if (weightDelta != null && weightDelta !== 0) {
+      list.push({
+        label: t("الوزن", "Weight"),
+        delta: `${weightDelta > 0 ? "+" : ""}${weightDelta} ${t("كجم", "kg")}`,
+        positive: snapshot.goal?.goalType === "lose_weight" ? weightDelta < 0 : weightDelta > 0,
+      });
+    }
+    for (const key of ["hipsCm", "thighCm", "waistCm", "chestCm"] as const) {
+      const latestVal = latestByMetric[key];
+      const baseVal = baselineByMetric[key];
+      if (latestVal != null && baseVal != null && latestVal !== baseVal) {
+        const diff = Math.round((latestVal - baseVal) * 10) / 10;
+        const m = METRICS.find((item) => item.key === key)!;
+        const isGood = key === "waistCm" ? diff <= 0 : diff > 0;
+        list.push({
+          label: ar ? m.labelAr : m.labelEn,
+          delta: `${diff > 0 ? "+" : ""}${diff} ${t("سم", "cm")}`,
+          positive: isGood,
+        });
+      }
+    }
+    return list;
+  }, [ar, baselineByMetric, latestByMetric, snapshot.goal?.goalType, t, weightDelta]);
+
+  const whrBarPercent = useMemo(() => {
+    if (whr === null) return null;
+    if (sex === "male") {
+      return Math.max(8, Math.min(100, Math.round(((1.0 - whr) / 0.2) * 100)));
+    }
+    return Math.max(8, Math.min(100, Math.round(((0.86 - whr) / 0.16) * 100)));
+  }, [sex, whr]);
 
   return (
     <div className="space-y-3">
+      {(milestones.length > 0 || whr !== null || targetProgress !== null) ? (
+        <section className="gc-card border-[color:color-mix(in_srgb,var(--accent)_22%,var(--border))] p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-strong)]">
+              <Award className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="gc-eyebrow">{t("تطور التناسق والإنجازات", "Shape & progress highlights")}</p>
+              <p className="mt-1 text-xs font-bold leading-5 text-[var(--foreground)]">{encouragement}</p>
+            </div>
+          </div>
+
+          {milestones.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {milestones.map((item) => (
+                <span
+                  key={item.label}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black tabular-nums ${
+                    item.positive
+                      ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-400"
+                      : "border-[var(--border)] bg-[var(--surface-soft)] text-neutral-400"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <strong>{item.delta}</strong>
+                </span>
+              ))}
+            </div>
+          ) : null}
+
+          {whr !== null ? (
+            <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-overlay)] p-3">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-neutral-400">{t("نسبة الوسط / الأرداف (WHR)", "Waist-to-Hip Ratio (WHR)")}</span>
+                <strong className="tabular-nums text-[var(--foreground)]">
+                  {startWhr !== null && Math.abs(startWhr - whr) >= 0.005 ? `${startWhr.toFixed(2)} → ` : ""}
+                  {whr.toFixed(2)}
+                </strong>
+              </div>
+              {whrBarPercent !== null ? (
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${whrBarPercent}%` }} />
+                </div>
+              ) : null}
+              <p className="mt-1.5 text-[10px] font-semibold text-neutral-500">
+                {sex === "male"
+                  ? t("النطاق المتوازن الشائع للرجال حول 0.80–0.90.", "Common balanced range for men is around 0.80–0.90.")
+                  : t("كل ما النسبة تقرب من 0.70–0.75، تناسق الساعة الرملية بيبان أكتر.", "Closer to 0.70–0.75 highlights a balanced hourglass curve.")}
+              </p>
+            </div>
+          ) : null}
+
+          {targetProgress !== null && weightTarget != null ? (
+            <div className="mt-3">
+              <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
+                <span className="text-neutral-500">{t(`التقدم نحو ${weightTarget} كجم`, `Progress to ${weightTarget} kg`)}</span>
+                <span className="tabular-nums text-emerald-400">{targetProgress}%</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${targetProgress}%` }} />
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="gc-shape-hero">
         <div className="flex items-center gap-3"><span className="gc-shape-icon"><Sparkles className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="gc-eyebrow">{t("تطور الجسم", "Body progress")}</p><h2 className="mt-0.5 text-xl font-black">{t("خريطة القياسات", "Measurement map")}</h2></div></div>
         <p className="mt-2 text-xs leading-5 text-neutral-500">{t("الرسم بيوضح مكان القياس فقط؛ التغير الحقيقي هو الأرقام والشارت، مش شكل الـ silhouette.", "The outline only shows measurement sites; real change lives in the numbers and chart.")}</p>

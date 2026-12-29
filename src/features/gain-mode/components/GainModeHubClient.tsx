@@ -112,14 +112,14 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
           <span className="gc-gain-mode-icon"><Sparkles className="h-4 w-4" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-black">Gain Mode</h2>
+              <h2 className="text-lg font-black">{ar ? "الأكل وتطور الجسم" : "Body & nutrition"}</h2>
               <span className="gc-gain-active-badge">{ar ? "نشط" : "Active"}</span>
             </div>
             <p className="mt-0.5 text-xs font-semibold text-neutral-500">
-              {ar ? "هدفك، أكلك، تمرينك واتجاه وزنك في مسار واحد." : "Your goal, nutrition, training and weight trend in one loop."}
+              {ar ? "هدفك، أكلك، تمرينك واتجاه وزنك في مكان واحد." : "Your goal, nutrition, training and weight trend in one place."}
             </p>
           </div>
-          <button type="button" onClick={() => setShowOptions(true)} className="gc-gain-options-button" aria-label={ar ? "خيارات Gain Mode" : "Gain Mode options"}>
+          <button type="button" onClick={() => setShowOptions(true)} className="gc-gain-options-button" aria-label={ar ? "خيارات المسار" : "Track options"}>
             <MoreHorizontal className="h-5 w-5" />
           </button>
         </div>
@@ -142,7 +142,7 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
         <div className="gc-gain-today-metric"><Dumbbell className="h-4 w-4 text-emerald-400" /><span>{ar ? "التمرين" : "Training"}</span><strong>{snapshot.training.workoutsCompleted}/{snapshot.training.workoutsScheduled || snapshot.training.trainingDays}</strong><small>{percent(snapshot.training.adherence)}</small></div>
       </section>
 
-      <section className="gc-gain-section-grid" aria-label={ar ? "أقسام Gain Mode" : "Gain Mode sections"}>
+      <section className="gc-gain-section-grid" aria-label={ar ? "أقسام الأكل والجسم" : "Body & nutrition sections"}>
         {quickLinks.map((item) => {
           const Icon = item.icon;
           return (
@@ -155,13 +155,6 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
         })}
       </section>
 
-      {snapshot.profile.supportNote ? (
-        <section className="gc-card border-rose-300/15 bg-rose-300/[0.04] p-4">
-          <p className="gc-eyebrow">{ar ? "رسالة خاصة" : "Private note"}{snapshot.profile.supportName ? ` · ${ar ? "من" : "from"} ${snapshot.profile.supportName}` : ""}</p>
-          <p className="mt-2 text-sm font-bold leading-6 text-neutral-200">{snapshot.profile.supportNote}</p>
-        </section>
-      ) : null}
-
       {snapshot.training.improvingExercises > 0 ? (
         <section className="gc-list-panel overflow-hidden">
           <div className="gc-list-row"><Sparkles className="h-4 w-4 text-emerald-400" /><span className="min-w-0 flex-1 text-sm font-bold">{ar ? `أيوه كده — ${snapshot.training.improvingExercises} تمرين بيتحسن. ثبّت النوم والأكل وسيب الأرقام تكمل شغلها.` : `${snapshot.training.improvingExercises} exercise${snapshot.training.improvingExercises === 1 ? " is" : "s are"} improving. Keep sleep and nutrition steady and let the trend build.`}</span></div>
@@ -172,11 +165,11 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
 
       {showOptions ? (
         <div className="gc-workout-options-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowOptions(false); }}>
-          <section className="gc-workout-options-sheet gc-gain-options-sheet" role="dialog" aria-modal="true" aria-label={ar ? "خيارات Gain Mode" : "Gain Mode options"}>
+          <section className="gc-workout-options-sheet gc-gain-options-sheet" role="dialog" aria-modal="true" aria-label={ar ? "خيارات المسار" : "Track options"}>
             <div className="gc-workout-options-handle" />
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="gc-eyebrow">Gain Mode</p>
+                <p className="gc-eyebrow">{ar ? "الأكل وتطور الجسم" : "Body & nutrition"}</p>
                 <h2 className="mt-0.5 text-xl font-black">{ar ? "الخيارات" : "Options"}</h2>
                 <p className="mt-1 text-xs font-semibold text-neutral-500">{ar ? "كل إعداد ثانوي في مكان واحد." : "Secondary controls, kept in one place."}</p>
               </div>
@@ -201,7 +194,7 @@ export function GainModeHubClient({ userId }: { userId: UUID }) {
               </Link>
               <button type="button" onClick={() => setShowGoalEditor((value) => !value)} className="gc-workout-option-row">
                 <span className="gc-workout-option-icon"><Target className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1 text-start"><strong>{ar ? "تعديل الهدف" : "Edit goal"}</strong><small>{ar ? "الوزن المستهدف وإعدادات Gain" : "Target weight and Gain settings"}</small></span>
+                <span className="min-w-0 flex-1 text-start"><strong>{ar ? "تعديل الهدف" : "Edit goal"}</strong><small>{ar ? "الوزن المستهدف وإعدادات المسار أو إيقافه" : "Target weight, track settings or pause"}</small></span>
                 <Settings2 className="h-4 w-4 text-neutral-500" />
               </button>
             </div>

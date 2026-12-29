@@ -27,26 +27,31 @@ describe("Beba Split", () => {
 
   it("has the exact updated exercise counts and set targets for Beba Split", () => {
     expect(BEBA_SPLIT_UPPER_EXERCISES).toHaveLength(10);
-    const upperNames = BEBA_SPLIT_UPPER_EXERCISES.map((ex) => ex.name);
-    expect(upperNames).toContain("Close-Grip Lat Pulldown");
-    expect(upperNames).toContain("Cable Rear-Delt Fly");
-    expect(upperNames).toContain("Dumbbell Bicep Curl");
-    expect(upperNames).toContain("Dead Bug");
-    expect(upperNames).not.toContain("Plate Side Bend");
-    expect(upperNames).not.toContain("Plate Russian Twist");
-    expect(upperNames).not.toContain("Dumbbell Shrug");
-    expect(upperNames).not.toContain("Lateral Raises Machine");
+    const upperByName = Object.fromEntries(BEBA_SPLIT_UPPER_EXERCISES.map((ex) => [ex.name, ex]));
+    expect(upperByName["Close-Grip Lat Pulldown"]?.sets).toBe(2);
+    expect(upperByName["T-Bar Row Machine"]?.sets).toBe(1);
+    expect(upperByName["Flat Machine Chest Fly"]?.sets).toBe(1);
+    expect(upperByName["Cable Rear-Delt Fly"]?.sets).toBe(2);
+    expect(upperByName["Dumbbell Bicep Curl"]?.sets).toBe(1);
+    expect(upperByName["Rope Hammer Curl"]?.sets).toBe(1);
+    expect(upperByName["Triceps Pushdown"]?.sets).toBe(1);
+    expect(upperByName["Dead Bug"]?.sets).toBe(2);
+    expect(upperByName["Plate Side Bend"]).toBeUndefined();
+    expect(upperByName["Plate Russian Twist"]).toBeUndefined();
+    expect(upperByName["Dumbbell Shrug"]).toBeUndefined();
+    expect(upperByName["Lateral Raises Machine"]).toBeUndefined();
 
     expect(BEBA_SPLIT_LOWER_A_EXERCISES).toHaveLength(9);
-    expect(BEBA_SPLIT_LOWER_A_EXERCISES[0]).toMatchObject({ name: "Hip Thrust", sets: 3 });
-    expect(BEBA_SPLIT_LOWER_A_EXERCISES[1]).toMatchObject({ name: "Romanian Deadlift", sets: 3 });
+    expect(BEBA_SPLIT_LOWER_A_EXERCISES[0]).toMatchObject({ name: "Hip Thrust", sets: 3, repsMin: 8, repsMax: 12 });
+    expect(BEBA_SPLIT_LOWER_A_EXERCISES.slice(1).every((ex) => ex.sets === 2)).toBe(true);
     const lowerANames = BEBA_SPLIT_LOWER_A_EXERCISES.map((ex) => ex.name);
     expect(lowerANames).toContain("Wrist Flexion");
     expect(lowerANames).toContain("Wrist Extension");
 
     expect(BEBA_SPLIT_LOWER_B_EXERCISES).toHaveLength(10);
+    expect(BEBA_SPLIT_LOWER_B_EXERCISES[0]).toMatchObject({ name: "Hip Thrust", sets: 3, repsMin: 8, repsMax: 12 });
+    expect(BEBA_SPLIT_LOWER_B_EXERCISES.slice(1).every((ex) => ex.sets === 2)).toBe(true);
     const lowerBNames = BEBA_SPLIT_LOWER_B_EXERCISES.map((ex) => ex.name);
-    expect(lowerBNames).toContain("Hip Thrust");
     expect(lowerBNames).toContain("Bulgarian Split Squat");
     expect(lowerBNames).toContain("Cable Glute Kickback");
     expect(lowerBNames).toContain("Wrist Flexion");

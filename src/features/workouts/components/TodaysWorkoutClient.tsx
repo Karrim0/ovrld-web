@@ -7,6 +7,8 @@ import { ArrowLeft, Check, Dumbbell, ListChecks, Play, Repeat, RotateCcw } from 
 import { useLanguage } from "@/contexts/language-context";
 import { STORAGE_KEYS } from "@/config/storage";
 import { ExercisePhoto } from "@/features/exercises/components/ExercisePhoto";
+import { ExerciseVideoButton } from "@/features/exercises/components/ExerciseVideoButton";
+import { getExerciseEffortHint } from "@/features/exercises/constants/exercise-guidance";
 import {
   formatLocalizedDate,
   getLocalizedErrorMessage,
@@ -39,12 +41,40 @@ function getLocalDateValue(date: Date): string {
   return local.toISOString().slice(0, 10);
 }
 
+const PREFERRED_MODE_KEY = "ovrld:preferred-workout-mode";
+const PREFERRED_MODE_EVENT = "ovrld:preferred-workout-mode-change";
+
+function getPreferredWorkoutMode(): "guided" | "quick" {
+  if (typeof window === "undefined") return "guided";
+  try {
+    return window.localStorage.getItem(PREFERRED_MODE_KEY) === "quick" ? "quick" : "guided";
+  } catch {
+    return "guided";
+  }
+}
+
+function subscribePreferredWorkoutMode(callback: () => void) {
+  if (typeof window === "undefined") return () => undefined;
+  const onChange = () => callback();
+  window.addEventListener("storage", onChange);
+  window.addEventListener(PREFERRED_MODE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(PREFERRED_MODE_EVENT, onChange);
+  };
+}
+
 interface TodaysWorkoutClientProps { userId: UUID; compact?: boolean }
 
 export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutClientProps) {
   const router = useRouter();
   const { language, t } = useLanguage();
   const { mode } = useSplitScheduleMode();
+  const preferredMode = useSyncExternalStore(
+    subscribePreferredWorkoutMode,
+    getPreferredWorkoutMode,
+    () => "guided",
+  );
   const [baseDays, setBaseDays] = useState<SplitDayWithDetails[]>([]);
   const [weekDays, setWeekDays] = useState<WeeklyScheduleDayWithDetails[]>([]);
   const [lastCompletedSplitDayId, setLastCompletedSplitDayId] = useState<UUID | null>(null);
@@ -112,8 +142,18 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
   const trainableDays = baseDays.filter((day) => day.workoutType !== "rest" && day.exercises.length > 0);
   const alternateDay = trainableDays.find((day) => day.id === alternateDayId) ?? null;
 
+  function rememberMode(nextMode: "guided" | "quick") {
+    try {
+      window.localStorage.setItem(PREFERRED_MODE_KEY, nextMode);
+      window.dispatchEvent(new Event(PREFERRED_MODE_EVENT));
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
   async function startFromDay(day: SplitDayWithDetails | null, launchMode: "guided" | "quick" = "guided") {
     if (!day || day.workoutType === "rest" || !currentDate) return;
+    rememberMode(launchMode);
     setIsStarting(true);
     setError(null);
     try {
@@ -161,10 +201,10 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
             <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${totalSets > 0 ? (completedSets / totalSets) * 100 : 0}%` }} />
           </div>
           <div className="gc-home-train-actions mt-4">
-            <Link href={`/workout/active?session=${activeSession.id}`} className="gc-primary-button min-h-12 min-w-0 flex-1">
+            <Link href={`/workout/active?session=${activeSession.id}`} onClick={() => rememberMode("guided")} className={`${preferredMode === "quick" ? "gc-secondary-button" : "gc-primary-button"} min-h-12 min-w-0 flex-1`}>
               <Play className="h-4 w-4" /> {staleActiveSession ? t("حل التمرينة القديمة", "Resolve old workout") : t("كمّل التمرينة", "Resume workout")}
             </Link>
-            <Link href={`/workout/quick?session=${activeSession.id}`} className="gc-secondary-button gc-home-quick-log-button min-h-12">
+            <Link href={`/workout/quick?session=${activeSession.id}`} onClick={() => rememberMode("quick")} className={`${preferredMode === "quick" ? "gc-primary-button" : "gc-secondary-button"} gc-home-quick-log-button min-h-12`}>
               <ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span>
             </Link>
           </div>
@@ -296,10 +336,10 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
               </Link>
             ) : (
               <div className="gc-home-train-actions mt-5">
-                <button type="button" disabled={isStarting} onClick={() => void startFromDay(day, "guided")} className="gc-primary-button min-h-12 min-w-0 flex-1 disabled:opacity-50">
+                <button type="button" disabled={isStarting} onClick={() => void startFromDay(day, "guided")} className={`${preferredMode === "quick" ? "gc-secondary-button" : "gc-primary-button"} min-h-12 min-w-0 flex-1 disabled:opacity-50`}>
                   <Play className="h-5 w-5" /> {isStarting ? t("بنبدأ…", "Starting…") : t("ابدأ التمرينة", "Start workout")}
                 </button>
-                <button type="button" disabled={isStarting} onClick={() => void startFromDay(day, "quick")} className="gc-secondary-button gc-home-quick-log-button min-h-12 disabled:opacity-50">
+                <button type="button" disabled={isStarting} onClick={() => void startFromDay(day, "quick")} className={`${preferredMode === "quick" ? "gc-primary-button" : "gc-secondary-button"} gc-home-quick-log-button min-h-12 disabled:opacity-50`}>
                   <ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span>
                 </button>
               </div>
@@ -328,7 +368,9 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                   <span className="text-xs font-semibold text-neutral-500">{t(`${plannedMetrics.exerciseCount} تمارين`, `${plannedMetrics.exerciseCount} exercises`)}</span>
                 </div>
                 <ol className="space-y-2">
-                  {displayedExercises.map((item, index) => (
+                  {displayedExercises.map((item, index) => {
+                    const hint = getExerciseEffortHint(item.exercise.name, item.targetSets);
+                    return (
                     <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
                       <span className="relative shrink-0">
                         <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
@@ -336,10 +378,17 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
-                        <p className="mt-0.5 text-xs text-neutral-500">{t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)}</p>
+                        <p className="mt-0.5 text-xs text-neutral-500">
+                          {t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)} ·{" "}
+                          <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+                            {t(hint.badgeAr, hint.badgeEn)}
+                          </span>
+                        </p>
                       </div>
+                      <ExerciseVideoButton name={item.exercise.name} compact />
                     </li>
-                  ))}
+                    );
+                  })}
                 </ol>
               </div>
             )
@@ -414,8 +463,8 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
           </div>
           {!compact && todayWeekly.dayNotes ? <p className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3 text-sm leading-6 text-neutral-400">{todayWeekly.dayNotes}</p> : null}
           <div className="gc-home-train-actions mt-5">
-            <button type="button" disabled={isStarting || todayWeekly.exercises.length === 0 || !todayWeekly.sourceDay} onClick={() => void startFromDay(todayWeekly.sourceDay, "guided")} className="gc-primary-button min-h-12 min-w-0 flex-1 disabled:opacity-50"><Play className="h-5 w-5" /> {isStarting ? t("بنبدأ…", "Starting…") : t("ابدأ التمرينة", "Start workout")}</button>
-            <button type="button" disabled={isStarting || todayWeekly.exercises.length === 0 || !todayWeekly.sourceDay} onClick={() => void startFromDay(todayWeekly.sourceDay, "quick")} className="gc-secondary-button gc-home-quick-log-button min-h-12 disabled:opacity-50"><ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span></button>
+            <button type="button" disabled={isStarting || todayWeekly.exercises.length === 0 || !todayWeekly.sourceDay} onClick={() => void startFromDay(todayWeekly.sourceDay, "guided")} className={`${preferredMode === "quick" ? "gc-secondary-button" : "gc-primary-button"} min-h-12 min-w-0 flex-1 disabled:opacity-50`}><Play className="h-5 w-5" /> {isStarting ? t("بنبدأ…", "Starting…") : t("ابدأ التمرينة", "Start workout")}</button>
+            <button type="button" disabled={isStarting || todayWeekly.exercises.length === 0 || !todayWeekly.sourceDay} onClick={() => void startFromDay(todayWeekly.sourceDay, "quick")} className={`${preferredMode === "quick" ? "gc-primary-button" : "gc-secondary-button"} gc-home-quick-log-button min-h-12 disabled:opacity-50`}><ListChecks className="h-4 w-4" /> <span>{t("تسجيل سريع", "Quick log")}</span></button>
           </div>
         </div>
 
@@ -435,15 +484,27 @@ export function TodaysWorkoutClient({ userId, compact = false }: TodaysWorkoutCl
           <div className="border-t border-white/[0.06] p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-semibold">{t("التمارين", "Exercises")}</h3><span className="text-xs font-semibold text-neutral-500">{t(`${plannedMetrics.exerciseCount} تمارين`, `${plannedMetrics.exerciseCount} exercises`)}</span></div>
             <ol className="space-y-2">
-              {displayedExercises.map((item, index) => (
+              {displayedExercises.map((item, index) => {
+                const hint = getExerciseEffortHint(item.exercise.name, item.targetSets);
+                return (
                 <li key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.02] p-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[0.055] text-xs font-bold">{index + 1}</span>
+                  <span className="relative shrink-0">
+                    <ExercisePhoto name={item.exercise.name} muscle={item.exercise.primaryMuscle} size="sm" />
+                    <span className="gc-exercise-order-badge">{index + 1}</span>
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{translateExerciseName(item.exercise.name, language)}</p>
-                    <p className="mt-0.5 text-xs text-neutral-500">{t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)}</p>
+                    <p className="mt-0.5 text-xs text-neutral-500">
+                      {t(`${item.targetSets} سِتات · ${item.targetRepsMin}–${item.targetRepsMax} عدات`, `${item.targetSets} sets · ${item.targetRepsMin}–${item.targetRepsMax} reps`)} ·{" "}
+                      <span className={hint.mode === "rir_1_2" ? "text-amber-300" : hint.mode === "control" ? "text-sky-300" : "text-emerald-300"}>
+                        {t(hint.badgeAr, hint.badgeEn)}
+                      </span>
+                    </p>
                   </div>
+                  <ExerciseVideoButton name={item.exercise.name} compact />
                 </li>
-              ))}
+                );
+              })}
             </ol>
           </div>
         )}
