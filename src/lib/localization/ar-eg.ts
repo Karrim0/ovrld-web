@@ -189,6 +189,7 @@ const EXERCISE_NAMES_AR: Record<string, string> = {
   "wide grip lat pulldown": "سحب عالي واسع",
   "wide-grip lat pulldown": "سحب عالي واسع",
   "wide-grip lat pulldown machine": "سحب عالي واسع جهاز",
+  "close-grip lat pulldown": "سحب عالي قبضة ضيقة",
   "close grip seated row": "تجديف أرضي قبضة ضيقة",
   "t-bar row machine": "تجديف تي بار جهاز",
   "t-bar row": "تجديف تي بار",
@@ -196,12 +197,15 @@ const EXERCISE_NAMES_AR: Record<string, string> = {
   "lateral raises machine": "رفرفة جانبي جهاز",
   "machine lateral raise": "رفرفة جانبي جهاز",
   "rear-delt fly machine": "تفتيح كتف خلفي جهاز",
+  "cable rear-delt fly": "تفتيح كتف خلفي بالكابل",
   "preacher curl machine": "باي ارتكاز جهاز (بريتشر)",
   "dumbbell preacher curl": "باي ارتكاز دمبل (بريتشر)",
+  "dumbbell bicep curl": "باي كيرل دمبل",
   "rope hammer curl": "هامر كيرل بالحبل",
   "single-arm triceps pushdown": "تراي كابل يد واحدة",
   "dumbbell skull crusher": "تراي سكل كراشر دمبل",
   "dumbbell shrug": "ترابيس دمبل (شراج)",
+  "dead bug": "ديد باج (كور عميق)",
   "leg press machine": "ليج بريس جهاز",
   "lying leg curl": "خلفيات رجل نايم",
   "seated leg curl": "خلفيات رجل قاعد",
@@ -217,6 +221,9 @@ const EXERCISE_NAMES_AR: Record<string, string> = {
   "back extension": "قطنية (باك إكستنشن)",
   "hack squat machine": "هاك سكوات جهاز",
   "hack squat": "هاك سكوات",
+  "bulgarian split squat": "بلغاريان سبليت سكوات",
+  "cable glute kickback": "كيك باك جلوتس بالكابل",
+  "kickback": "كيك باك جلوتس بالكابل",
 };
 
 const EXERCISE_NAMES_EN: Record<string, string> = Object.entries(EXERCISE_NAMES_AR).reduce<Record<string, string>>(

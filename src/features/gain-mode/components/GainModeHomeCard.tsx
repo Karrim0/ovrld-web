@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpLeft, BellRing, Flame, Scale, Sparkles, Utensils } from "lucide-react";
+import { ArrowUpLeft, Flame, Scale, Sparkles, Utensils } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { STORAGE_KEYS } from "@/config/storage";
 import { formatWeight } from "@/lib/utils/format";
 import type { UUID } from "@/types";
-import { SmartProcessLoop } from "@/features/dashboard/components/SmartProcessLoop";
 import { fetchGainModeSnapshot, getDailyNutritionStatus } from "../services/gain-mode.service";
 import type { GainModeSnapshot } from "../types";
 
@@ -35,11 +34,10 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
   }, [language, refreshTick, userId]);
 
   if (snapshot === undefined) return <div className="h-32 animate-pulse rounded-[18px] border border-[var(--border)] bg-[var(--surface-elevated)]" />;
-  if (!snapshot) return <SmartProcessLoop userId={userId} />;
+  if (!snapshot) return null;
 
   const day = snapshot.todayNutrition;
   const latest = snapshot.body.latest;
-  const weighInDue = snapshot.review.tone === "collect" && snapshot.review.href === "/progress/body";
 
   return (
     <section className="gc-daily-panel gc-home-gain-card overflow-hidden">
@@ -53,7 +51,6 @@ export function GainModeHomeCard({ userId }: { userId: UUID }) {
               : t("حدّث قاعدة البيانات لتفعيل تسجيل الأكل", "Update the database to enable food logging")}
           </p>
         </div>
-        {weighInDue ? <BellRing className="h-4 w-4 shrink-0 text-amber-400" /> : null}
       </div>
 
       <div className="grid grid-cols-3 border-y border-[var(--border)]">

@@ -104,9 +104,9 @@ export function SplitSetupChooser({ onChanged }: SplitSetupChooserProps) {
               </div>
               <p className="mt-1 text-xs leading-5 text-neutral-500">{ar ? bebaPlan.detailAr : bebaPlan.detailEn}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="gc-plan-chip">{ar ? "Lower A · 10 تمارين" : "Lower A · 10 exercises"}</span>
-                <span className="gc-plan-chip">{ar ? "Upper A/B · 14 تمرين" : "Upper A/B · 14 exercises"}</span>
-                <span className="gc-plan-chip">{ar ? "Lower B · 10 تمارين" : "Lower B · 10 exercises"}</span>
+                <span className="gc-plan-chip">{ar ? `Lower A · ${BEBA_SPLIT_LOWER_A_EXERCISES.length} تمارين` : `Lower A · ${BEBA_SPLIT_LOWER_A_EXERCISES.length} exercises`}</span>
+                <span className="gc-plan-chip">{ar ? `Upper A/B · ${BEBA_SPLIT_UPPER_EXERCISES.length} تمرين` : `Upper A/B · ${BEBA_SPLIT_UPPER_EXERCISES.length} exercises`}</span>
+                <span className="gc-plan-chip">{ar ? `Lower B · ${BEBA_SPLIT_LOWER_B_EXERCISES.length} تمارين` : `Lower B · ${BEBA_SPLIT_LOWER_B_EXERCISES.length} exercises`}</span>
               </div>
             </div>
           </div>

@@ -24,4 +24,8 @@ export const EGYPTIAN_QUICK_FOODS: QuickFoodPreset[] = [
   { id: "foul-plate", nameAr: "طبق فول بزيت بسيط", nameEn: "Foul medames plate", servingAr: "150 جم", servingEn: "150 g", caloriesKcal: 220, proteinGrams: 12, category: "carbs" },
   { id: "banana-pb", nameAr: "موزة + معلقة فول سوداني", nameEn: "Banana + peanut butter", servingAr: "موزة + 15 جم", servingEn: "1 banana + 15 g", caloriesKcal: 200, proteinGrams: 5, category: "snack" },
   { id: "dates-nuts", nameAr: "3 تمرات + مكسرات", nameEn: "3 dates + nuts", servingAr: "حفنة صغيرة", servingEn: "Small handful", caloriesKcal: 210, proteinGrams: 4, category: "snack" },
+  { id: "gain-shake", nameAr: "شيك زيادة وزن (موز+شوفان+فول سوداني)", nameEn: "Gain shake (banana, oats, PB)", servingAr: "كوب كبير", servingEn: "Large glass", caloriesKcal: 580, proteinGrams: 22, category: "snack" },
+  { id: "milk-honey-dates", nameAr: "لبن كامل الدسم + عسل + تمر", nameEn: "Whole milk + honey + dates", servingAr: "كوب + 3 تمرات", servingEn: "1 cup + 3 dates", caloriesKcal: 340, proteinGrams: 11, category: "snack" },
+  { id: "peanuts-handful", nameAr: "سوداني / مكسرات محمّصة", nameEn: "Roasted peanuts / mixed nuts", servingAr: "50 جم", servingEn: "50 g", caloriesKcal: 290, proteinGrams: 12, category: "snack" },
+  { id: "tahini-dates", nameAr: "تمر بالطحينة / سمسم", nameEn: "Dates with tahini", servingAr: "4 تمرات + معلقة", servingEn: "4 dates + 1 tbsp", caloriesKcal: 280, proteinGrams: 6, category: "snack" },
 ];
